@@ -1,10 +1,16 @@
 package xyz.iwolfking.vhapi.api.datagen;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import iskallia.vault.config.ChallengeActionsConfig;
 import iskallia.vault.core.util.WeightedList;
 import iskallia.vault.core.vault.challenge.action.*;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -18,11 +24,17 @@ import net.minecraft.data.DataGenerator;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
+import xyz.iwolfking.vhapi.api.datagen.lib.IPatchableProvider;
 import xyz.iwolfking.vhapi.api.datagen.lib.VaultConfigBuilder;
+import xyz.iwolfking.vhapi.api.patches.ConfigPatch;
 import xyz.iwolfking.vhapi.mixin.accessors.*;
 
 public abstract class AbstractChallengeActionsProvider
-        extends AbstractVaultConfigDataProvider<AbstractChallengeActionsProvider.Builder> {
+        extends AbstractVaultConfigDataProvider<AbstractChallengeActionsProvider.Builder>
+        implements IPatchableProvider<AbstractChallengeActionsProvider.Builder> {
+
+    private final List<ConfigPatch.Op> patchOps = new ArrayList<>();
+
     protected AbstractChallengeActionsProvider(DataGenerator generator, String modid) {
         super(generator, modid, "challenge/actions", Builder::new);
     }
@@ -32,6 +44,55 @@ public abstract class AbstractChallengeActionsProvider
     @Override
     public String getName() {
         return modid + " Challenge Actions Data Provider";
+    }
+
+    @Override
+    public void registerPatches(PatchCollector collector) {
+        if (!this.patchOps.isEmpty()) {
+            collector.put("challenge/actions.json", new ConfigPatch(null, this.patchOps));
+        }
+    }
+
+    public void addPatchOp(String type, JsonArray path, @Nullable JsonElement value) {
+        this.patchOps.add(new ConfigPatch.Op(type, path, value));
+    }
+
+    public void removePoolEntry(String actionId, int level, JsonElement targetValue) {
+        JsonArray path = buildPoolPath(actionId, level);
+        path.add(buildEntrySelector(targetValue));
+        addPatchOp(ConfigPatch.REMOVE, path, null);
+    }
+
+
+    public void removePoolReference(String actionId, int level, String targetRefId) {
+        removePoolEntry(actionId, level, new JsonPrimitive(targetRefId));
+    }
+
+    public void replacePoolReference(String actionId, int level, String oldTargetId, String newTargetId) {
+        JsonArray path = buildPoolPath(actionId, level);
+        path.add(buildEntrySelector(new JsonPrimitive(oldTargetId)));
+        path.add(new JsonPrimitive("value"));
+        addPatchOp(ConfigPatch.SET, path, new JsonPrimitive(newTargetId));
+    }
+
+    private static JsonArray buildPoolPath(String actionId, int level) {
+        JsonArray path = new JsonArray();
+        path.add("values");
+        path.add(actionId);
+        path.add("levels");
+
+        JsonObject levelSelector = new JsonObject();
+        levelSelector.addProperty("level", level);
+        path.add(levelSelector);
+
+        path.add("pool");
+        return path;
+    }
+
+    private static JsonObject buildEntrySelector(JsonElement targetValue) {
+        JsonObject selector = new JsonObject();
+        selector.add("value", targetValue.deepCopy());
+        return selector;
     }
 
     public static class Builder extends VaultConfigBuilder<ChallengeActionsConfig> {
@@ -189,9 +250,7 @@ public abstract class AbstractChallengeActionsProvider
             return addAction(id, new FloatingItemRewardChallengeAction(config));
         }
 
-
-        public Builder addPool(String id, int textColor, Consumer<PoolBuilder> poolBuilderConsumer)
-        {
+        public Builder addPool(String id, int textColor, Consumer<PoolBuilder> poolBuilderConsumer) {
             PoolBuilder builder = new PoolBuilder(textColor);
             poolBuilderConsumer.accept(builder);
             return addAction(id, builder.build());
@@ -212,13 +271,7 @@ public abstract class AbstractChallengeActionsProvider
 
         public PoolBuilder addLevel(int level, Consumer<WeightedList<ChallengeAction<?>>> poolConfigurer) {
             PoolChallengeAction.Config.LevelPool levelPool = new PoolChallengeAction.Config.LevelPool();
-            try {
-                var field = PoolChallengeAction.Config.LevelPool.class.getDeclaredField("level");
-                field.setAccessible(true);
-                field.setInt(levelPool, level);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Failed to set LevelPool.level", e);
-            }
+            ((LevelPoolAccessor) levelPool).vhapi$setLevel(level);
             poolConfigurer.accept(levelPool.pool);
             this.config.pools.add(levelPool);
             return this;

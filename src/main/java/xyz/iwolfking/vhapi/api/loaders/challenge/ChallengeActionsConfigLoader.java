@@ -8,7 +8,9 @@ import iskallia.vault.core.vault.challenge.action.ReferenceChallengeAction;
 import iskallia.vault.init.ModConfigs;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import xyz.iwolfking.vhapi.api.events.VaultConfigEvent;
 import xyz.iwolfking.vhapi.api.loaders.lib.core.VaultConfigProcessor;
 import xyz.iwolfking.vhapi.mixin.accessors.ChallengeActionAccessor;
@@ -26,6 +28,7 @@ public class ChallengeActionsConfigLoader extends VaultConfigProcessor<Challenge
         super(new ChallengeActionsConfig(), "challenge/actions");
         this.mergePools = mergePools;
     }
+
 
     @Override
     public void afterConfigsLoad(VaultConfigEvent.End event) {
@@ -64,9 +67,14 @@ public class ChallengeActionsConfigLoader extends VaultConfigProcessor<Challenge
         super.afterConfigsLoad(event);
     }
 
-    private void mergePoolAction(PoolChallengeAction baseAction, PoolChallengeAction customAction) {
-        PoolChallengeAction.Config baseCfg = ((ChallengeActionAccessor<PoolChallengeAction.Config>) baseAction).getConfig();
-        PoolChallengeAction.Config customCfg = ((ChallengeActionAccessor<PoolChallengeAction.Config>) customAction).getConfig();
+    private void mergePoolAction(
+            PoolChallengeAction baseAction,
+            PoolChallengeAction customAction
+    ) {
+        PoolChallengeAction.Config baseCfg =
+                ((ChallengeActionAccessor<PoolChallengeAction.Config>) baseAction).getConfig();
+        PoolChallengeAction.Config customCfg =
+                ((ChallengeActionAccessor<PoolChallengeAction.Config>) customAction).getConfig();
         if (baseCfg == null || customCfg == null || customCfg.pools == null) {
             return;
         }
@@ -86,7 +94,7 @@ public class ChallengeActionsConfigLoader extends VaultConfigProcessor<Challenge
     }
 
     private PoolChallengeAction.Config.LevelPool findLevelPool(
-            java.util.List<PoolChallengeAction.Config.LevelPool> pools,
+            List<PoolChallengeAction.Config.LevelPool> pools,
             int targetLevel
     ) {
         for (PoolChallengeAction.Config.LevelPool pool : pools) {
@@ -129,9 +137,11 @@ public class ChallengeActionsConfigLoader extends VaultConfigProcessor<Challenge
         });
     }
 
+    @Nullable
     private String extractReferenceId(ChallengeAction<?> action) {
         if (action instanceof ReferenceChallengeAction refAction) {
-            ReferenceChallengeAction.Config cfg = ((ChallengeActionAccessor<ReferenceChallengeAction.Config>) refAction).getConfig();
+            ReferenceChallengeAction.Config cfg =
+                    ((ChallengeActionAccessor<ReferenceChallengeAction.Config>) refAction).getConfig();
             return cfg != null ? ((ReferenceChallengeActionConfigAccessor) cfg).vhapi$getPath() : null;
         }
         return null;
