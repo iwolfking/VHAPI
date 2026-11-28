@@ -1,7 +1,6 @@
 package xyz.iwolfking.vhapi.api.loaders.recipes;
 
 import iskallia.vault.config.recipe.JewelCraftingRecipesConfig;
-import iskallia.vault.config.recipe.ToolRecipesConfig;
 import iskallia.vault.init.ModConfigs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;

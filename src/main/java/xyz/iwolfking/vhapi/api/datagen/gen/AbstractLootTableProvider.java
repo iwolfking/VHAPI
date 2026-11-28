@@ -10,7 +10,10 @@ import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.HashCache;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
+import org.jetbrains.annotations.Nullable;
 import xyz.iwolfking.vhapi.api.datagen.lib.gen.palette.PaletteDefinition;
 import xyz.iwolfking.vhapi.api.util.ResourceLocUtils;
 
@@ -116,7 +119,10 @@ public abstract class AbstractLootTableProvider implements DataProvider {
 
     public static class LootPoolItem {
         public Number weight;
+        @Nullable
         public LootItem item;
+        @Nullable
+        public String reference;
 
         public LootPoolItem(int weight, LootItem item) {
             this.weight = weight;
@@ -127,6 +133,16 @@ public abstract class AbstractLootTableProvider implements DataProvider {
         public LootPoolItem(double weight, LootItem item) {
             this.weight = weight;
             this.item = item;
+        }
+
+        public LootPoolItem(int weight, String reference) {
+            this.weight = weight;
+            this.reference = reference;
+        }
+
+        public LootPoolItem(double weight, String reference) {
+            this.weight = weight;
+            this.reference = reference;
         }
     }
 
@@ -139,6 +155,16 @@ public abstract class AbstractLootTableProvider implements DataProvider {
 
         public LootItem(String id, Count count) {
             this.id = id;
+            this.count = count;
+        }
+
+        public LootItem(ResourceLocation id, Count count) {
+            this.id = id.toString();
+            this.count = count;
+        }
+
+        public LootItem(Item item, Count count) {
+            this.id = item.getRegistryName().toString();
             this.count = count;
         }
     }
@@ -217,9 +243,29 @@ public abstract class AbstractLootTableProvider implements DataProvider {
             return this;
         }
 
+        public PoolBuilder item(int weight, ResourceLocation id, int min, int max) {
+            pool.pool.add(new LootPoolItem(weight, new LootItem(id, new Count(min, max))));
+            return this;
+        }
+
+        public PoolBuilder item(int weight, Item item, int min, int max) {
+            pool.pool.add(new LootPoolItem(weight, new LootItem(item, new Count(min, max))));
+            return this;
+        }
+
         /** Adds an item with a fractional weight. */
         public PoolBuilder item(double weight, String id, int min, int max) {
             pool.pool.add(new LootPoolItem(weight, new LootItem(id, new Count(min, max))));
+            return this;
+        }
+
+        public PoolBuilder item(double weight, ResourceLocation id, int min, int max) {
+            pool.pool.add(new LootPoolItem(weight, new LootItem(id, new Count(min, max))));
+            return this;
+        }
+
+        public PoolBuilder item(double weight, Item item, int min, int max) {
+            pool.pool.add(new LootPoolItem(weight, new LootItem(item, new Count(min, max))));
             return this;
         }
 
@@ -234,8 +280,28 @@ public abstract class AbstractLootTableProvider implements DataProvider {
             return this;
         }
 
+        public PoolBuilder itemNbt(double weight, ResourceLocation id, int min, int max, Consumer<LinkedHashMap<String,Object>> nbtConsumer) {
+            pool.pool.add(new LootPoolItem(weight, itemWithNbt(id, min, max, nbtConsumer)));
+            return this;
+        }
+
+        public PoolBuilder itemNbt(double weight, Item id, int min, int max, Consumer<LinkedHashMap<String,Object>> nbtConsumer) {
+            pool.pool.add(new LootPoolItem(weight, itemWithNbt(id, min, max, nbtConsumer)));
+            return this;
+        }
+
         /** Adds an item whose NBT is written as a raw SNBT string, kept exactly as given. */
         public PoolBuilder itemSnbt(int weight, String id, int min, int max, String snbt) {
+            pool.pool.add(new LootPoolItem(weight, itemWithSnbt(id, min, max, snbt)));
+            return this;
+        }
+
+        public PoolBuilder itemSnbt(int weight, ResourceLocation id, int min, int max, String snbt) {
+            pool.pool.add(new LootPoolItem(weight, itemWithSnbt(id, min, max, snbt)));
+            return this;
+        }
+
+        public PoolBuilder itemSnbt(int weight, Item id, int min, int max, String snbt) {
             pool.pool.add(new LootPoolItem(weight, itemWithSnbt(id, min, max, snbt)));
             return this;
         }
@@ -243,6 +309,27 @@ public abstract class AbstractLootTableProvider implements DataProvider {
         /** Adds an item whose NBT is a raw SNBT string, with a fractional weight. */
         public PoolBuilder itemSnbt(double weight, String id, int min, int max, String snbt) {
             pool.pool.add(new LootPoolItem(weight, itemWithSnbt(id, min, max, snbt)));
+            return this;
+        }
+
+        public PoolBuilder itemSnbt(double weight, ResourceLocation id, int min, int max, String snbt) {
+            pool.pool.add(new LootPoolItem(weight, itemWithSnbt(id, min, max, snbt)));
+            return this;
+        }
+
+        public PoolBuilder itemSnbt(double weight, Item id, int min, int max, String snbt) {
+            pool.pool.add(new LootPoolItem(weight, itemWithSnbt(id, min, max, snbt)));
+            return this;
+        }
+
+
+        public PoolBuilder reference(int weight, String referenceId) {
+            this.pool.pool.add(new LootPoolItem(weight, referenceId));
+            return this;
+        }
+
+        public PoolBuilder reference(double weight, String referenceId) {
+            this.pool.pool.add(new LootPoolItem(weight, referenceId));
             return this;
         }
 
@@ -254,7 +341,36 @@ public abstract class AbstractLootTableProvider implements DataProvider {
             return item;
         }
 
+        private static LootItem itemWithNbt(ResourceLocation id, int min, int max, Consumer<LinkedHashMap<String,Object>> nbtConsumer) {
+            LootItem item = new LootItem(id, new Count(min, max));
+            LinkedHashMap<String, Object> nbt = new LinkedHashMap<>();
+            nbtConsumer.accept(nbt);
+            item.nbt = nbt;
+            return item;
+        }
+
+        private static LootItem itemWithNbt(Item id, int min, int max, Consumer<LinkedHashMap<String,Object>> nbtConsumer) {
+            LootItem item = new LootItem(id, new Count(min, max));
+            LinkedHashMap<String, Object> nbt = new LinkedHashMap<>();
+            nbtConsumer.accept(nbt);
+            item.nbt = nbt;
+            return item;
+        }
+
+
         private static LootItem itemWithSnbt(String id, int min, int max, String snbt) {
+            LootItem item = new LootItem(id, new Count(min, max));
+            item.nbt = snbt;
+            return item;
+        }
+
+        private static LootItem itemWithSnbt(ResourceLocation id, int min, int max, String snbt) {
+            LootItem item = new LootItem(id, new Count(min, max));
+            item.nbt = snbt;
+            return item;
+        }
+
+        private static LootItem itemWithSnbt(Item id, int min, int max, String snbt) {
             LootItem item = new LootItem(id, new Count(min, max));
             item.nbt = snbt;
             return item;
