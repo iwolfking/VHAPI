@@ -1,16 +1,18 @@
 package xyz.iwolfking.vhapi.integration.jevh;
 
 import iskallia.vault.VaultMod;
-import iskallia.vault.config.CompanionRelicsConfig;
-import iskallia.vault.config.UniqueGearConfig;
-import iskallia.vault.config.VaultAltarConfig;
-import iskallia.vault.config.VaultCrystalConfig;
+import iskallia.vault.antique.AntiqueRegistry;
+import iskallia.vault.antique.reward.AntiqueReward;
+import iskallia.vault.antique.reward.AntiqueRewardItemList;
+import iskallia.vault.antique.reward.AntiqueRewardSpecificGear;
+import iskallia.vault.config.*;
 import iskallia.vault.config.card.BoosterPackConfig;
 import iskallia.vault.core.Version;
 import iskallia.vault.core.card.CardEntry;
 import iskallia.vault.core.card.modifier.deck.DeckModifier;
 import iskallia.vault.core.data.key.TemplatePoolKey;
 import iskallia.vault.core.random.ChunkRandom;
+import iskallia.vault.core.util.WeightedList;
 import iskallia.vault.core.vault.VaultRegistry;
 import iskallia.vault.core.world.data.item.ItemPredicate;
 import iskallia.vault.core.world.data.item.PartialItem;
@@ -68,6 +70,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
@@ -130,7 +133,7 @@ public class VHAPIJEIPlugin implements IModPlugin {
     public static final RecipeType<LabeledLootInfo> ANCIENT_RELIC_CHANCES = RecipeType.create("vhapi", "ancient_relic_chances", LabeledLootInfo.class);
     public static final RecipeType<VaultAltarRecipe> VAULT_ALTAR = RecipeType.create("vhapi", "vault_altar", VaultAltarRecipe.class);
     public static final RecipeType<CrystalWorkbenchRecipe> CRYSTAL_WORKBENCH = RecipeType.create("vhapi", "crystal_workbench", CrystalWorkbenchRecipe.class);
-
+    public static final RecipeType<LabeledLootInfo> ANTIQUES = RecipeType.create(VHAPI.MODID, "antiques", LabeledLootInfo.class);
 
     @Override @SuppressWarnings("removal")
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
@@ -167,6 +170,7 @@ public class VHAPIJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModItems.COMPANION_RELIC_FRAGMENT), ANCIENT_RELIC_CHANCES);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.VAULT_ALTAR), VAULT_ALTAR);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.CRYSTAL_WORKBENCH), CRYSTAL_WORKBENCH);
+        registration.addRecipeCatalyst(new ItemStack(ModItems.ANTIQUE), ANTIQUES);
         ModFileInfo justEnoughVHMod = LoadingModList.get().getModFileById("just_enough_vh");
         if (justEnoughVHMod == null || justEnoughVHMod.getFile().getJarVersion().getMinorVersion() < 9) {
             registration.addRecipeCatalyst(new ItemStack(ModBlocks.GREED_CAULDRON), GREED_CAULDRON );
@@ -206,6 +210,7 @@ public class VHAPIJEIPlugin implements IModPlugin {
         registration.addRecipes(COSMIC_DUST_CHANCES, getCosmicDustChances());
         registration.addRecipes(ANCIENT_RELIC_CHANCES, getAncientRelicChances());
         registration.addRecipes(COMPANION_MODELS, getCompanionModels());
+        registration.addRecipes(ANTIQUES, getAntiques());
 
         List<VaultAltarRecipe> altarRecipes = new ArrayList<>();
 
@@ -331,6 +336,7 @@ public class VHAPIJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, COMPANION_RELIC_CHANCES, ModItems.COMPANION_RELIC_FRAGMENT, new TextComponent("Companion Relic Fragment Chances")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, COSMIC_DUST_CHANCES, ModItems.COSMIC_DUST, new TextComponent("Cosmic Dust Chances")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, ANCIENT_RELIC_CHANCES, ModItems.COMPANION_RELIC, new TextComponent("Ancient Companion Relic Chances")));
+        registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, ANTIQUES, ModItems.ANTIQUE, new TextComponent("Antiques")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, COMPANION_MODELS, ModItems.COMPANION_EGG, new TextComponent("Companion Models")));
         registration.addRecipeCategories(new VaultAltarRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new CrystalWorkbenchRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
@@ -342,6 +348,52 @@ public class VHAPIJEIPlugin implements IModPlugin {
         if(!RemasteredHelper.isRemasteredVaultMod()) {
             VHAPIJEIPluginBase.registerModifierScrollsCategory(registration);
         }
+    }
+
+    public static List<LabeledLootInfo> getAntiques() {
+        List<LabeledLootInfo> lootInfo = new ArrayList<>();
+        AntiqueRegistry.sorted().forEach(antique -> {
+            AntiquesConfig.Entry entry = ModConfigs.ANTIQUES.getAntiqueConfig(antique.getRegistryName());
+            if (entry == null) {
+                return;
+            }
+
+            List<ItemStack> stacks = new ArrayList<>();
+            AntiqueReward reward = entry.getReward();
+            if (reward instanceof AntiqueRewardItemList itemListReward) {
+                AntiqueRewardItemListAccessor listAcc = (AntiqueRewardItemListAccessor) itemListReward;
+                AntiqueRewardItemListRangeAccessor rangeAcc = (AntiqueRewardItemListRangeAccessor) listAcc.getCount();
+                WeightedList<ItemStack> results = listAcc.getResults();
+                double totalWeight = results.getTotalWeight();
+
+                results.forEach((stack, weight) -> {
+                    if (stack != null && !stack.isEmpty() && weight > 0) {
+                        ItemStack copy = stack.copy();
+                        if (reward instanceof AntiqueRewardSpecificGear specificGear) {
+                            AntiqueRewardSpecificGearAccessor gearAcc = (AntiqueRewardSpecificGearAccessor) specificGear;
+                            if (gearAcc.getGuaranteedModifier() != null && gearAcc.getReferenceType() != null) {
+                                copy.getOrCreateTag().putString("vhapi_guaranteed_modifier", gearAcc.getGuaranteedModifier());
+                                copy.getOrCreateTag().putString("vhapi_reference_type", gearAcc.getReferenceType().name());
+                            }
+                            if (gearAcc.getOperation() != null) {
+                                copy.getOrCreateTag().putString("vhapi_modifier_operation", gearAcc.getOperation().name());
+                            }
+                        }
+                        stacks.add(formatItemStack(copy, rangeAcc.getMin(), rangeAcc.getMax(), weight, totalWeight, null));
+                    }
+                });
+            }
+
+            ItemStack antiqueStack = new ItemStack(ModItems.ANTIQUE);
+            if (!stacks.isEmpty()) {
+                String label = (entry.getInfo() != null && entry.getInfo().getName() != null && !entry.getInfo().getName().isBlank())
+                        ? entry.getInfo().getName()
+                        : ResourceLocUtils.formatReadableName(antique.getRegistryName());
+
+                lootInfo.add(LabeledLootInfo.of(stacks, new TextComponent(label), null));
+            }
+        });
+        return lootInfo;
     }
 
     public static List<LabeledLootInfo> getChallengeCrystals() {

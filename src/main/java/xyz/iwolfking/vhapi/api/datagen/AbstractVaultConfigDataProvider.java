@@ -96,9 +96,11 @@ public abstract class AbstractVaultConfigDataProvider<B extends VaultConfigBuild
         if (!patchMap.isEmpty()) {
             Map<String, ConfigPatch> dataRunPatches = new LinkedHashMap<>();
             patchMap.forEach((fileName, patch) -> {
-                String normalizedName = fileName.endsWith(".json") ? fileName : fileName + ".json";
+                boolean rootPatch = fileName.startsWith("/");
+                String cleanName = rootPatch ? fileName.substring(1) : fileName;
+                String normalizedName = cleanName.endsWith(".json") ? cleanName : cleanName + ".json";
 
-                String targetKey = fileName.contains("/")
+                String targetKey = (rootPatch || cleanName.contains("/"))
                         ? normalizedName
                         : configPath + "/" + normalizedName;
 

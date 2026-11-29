@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import iskallia.vault.config.AntiquesConfig;
 import iskallia.vault.config.ChallengeActionsConfig;
 import iskallia.vault.core.util.WeightedList;
 import iskallia.vault.core.vault.challenge.action.*;
