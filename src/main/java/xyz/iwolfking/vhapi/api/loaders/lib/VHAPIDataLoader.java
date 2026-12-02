@@ -78,11 +78,23 @@ public class VHAPIDataLoader extends SimpleJsonResourceReloadListener {
         if (getIgnoredConfigs().contains(id)) {
             return false;
         }
+
         if (!isConditionMet(id)) {
+            VHAPI.LOGGER.debug("Skipping config {} due to registered loader condition", id);
             return false;
         }
-        ConfigLoadCondition jsonCondition = ConfigLoadCondition.fromJson(element);
-        return jsonCondition.test();
+
+        if (element == null || !element.isJsonObject()) {
+            return true;
+        }
+
+        boolean allowed = ConfigLoadCondition.fromJson(element.getAsJsonObject()).test();
+
+        if (!allowed) {
+            VHAPI.LOGGER.debug("Skipping config {} due to JSON conditions", id);
+        }
+
+        return allowed;
     }
 
     private void mergeFilteredManualConfigs() {

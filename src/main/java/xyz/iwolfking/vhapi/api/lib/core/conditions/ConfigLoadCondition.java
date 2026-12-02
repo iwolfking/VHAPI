@@ -4,119 +4,224 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.fml.ModContainer;
 import net.minecraftforge.fml.ModList;
 import org.apache.maven.artifact.versioning.ArtifactVersion;
 import org.apache.maven.artifact.versioning.InvalidVersionSpecificationException;
 import org.apache.maven.artifact.versioning.VersionRange;
 import org.jetbrains.annotations.Nullable;
-import xyz.iwolfking.vhapi.VHAPI;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.function.BooleanSupplier;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 @FunctionalInterface
-public interface ConfigLoadCondition extends BooleanSupplier {
-
-    ConfigLoadCondition ALWAYS_TRUE = () -> true;
+public interface ConfigLoadCondition {
+    String CONDITIONS_KEY = "vhapi:conditions";
 
     boolean test();
 
-    @Override
-    default boolean getAsBoolean() {
-        return test();
+    static ConfigLoadCondition alwaysTrue() {
+        return () -> true;
+    }
+
+    static ConfigLoadCondition alwaysFalse() {
+        return () -> false;
+    }
+
+    static ConfigLoadCondition configFlag(String key) {
+        Objects.requireNonNull(key, "Config flag key cannot be null");
+        return () -> ConfigFlagConditions.test(key);
+    }
+
+    static ConfigLoadCondition configFlag(ForgeConfigSpec.ConfigValue<Boolean> flag) {
+        Objects.requireNonNull(flag, "Config flag cannot be null");
+        return () -> {
+            try {
+                return Boolean.TRUE.equals(flag.get());
+            } catch (IllegalStateException e) {
+                return false;
+            }
+        };
+    }
+
+    static ConfigLoadCondition configFlag(Supplier<Boolean> supplier) {
+        Objects.requireNonNull(supplier, "Config flag supplier cannot be null");
+        return () -> {
+            try {
+                return Boolean.TRUE.equals(supplier.get());
+            } catch (IllegalStateException e) {
+                return false;
+            }
+        };
+    }
+
+    static ConfigLoadCondition modLoaded(String modId, @Nullable String versionRangeSpec) {
+        Objects.requireNonNull(modId, "modId cannot be null");
+        return () -> isModLoadedWithRange(modId, versionRangeSpec);
+    }
+
+    static ConfigLoadCondition modNotLoaded(String modId, @Nullable String versionRangeSpec) {
+        Objects.requireNonNull(modId, "modId cannot be null");
+        return () -> !isModLoadedWithRange(modId, versionRangeSpec);
     }
 
     default ConfigLoadCondition and(ConfigLoadCondition other) {
+        Objects.requireNonNull(other);
         return () -> this.test() && other.test();
     }
 
     default ConfigLoadCondition or(ConfigLoadCondition other) {
+        Objects.requireNonNull(other);
         return () -> this.test() || other.test();
     }
 
-    static ConfigLoadCondition modLoaded(String modId) {
-        return modLoaded(modId, null);
+    default ConfigLoadCondition negate() {
+        return () -> !this.test();
     }
 
-    static ConfigLoadCondition modLoaded(String modId, @Nullable String versionRange) {
-        if (versionRange == null || versionRange.isBlank()) {
-            return () -> ModList.get().isLoaded(modId);
+    static ConfigLoadCondition fromJson(JsonObject json) {
+        if (json == null) {
+            return alwaysTrue();
         }
 
-        VersionRange range;
-        try {
-            range = VersionRange.createFromVersionSpec(versionRange);
-        } catch (InvalidVersionSpecificationException e) {
-            VHAPI.LOGGER.error("Invalid version range '{}' for mod condition '{}'; failing condition", versionRange, modId, e);
-            return () -> false;
+        if (!json.has(CONDITIONS_KEY)) {
+            return alwaysTrue();
         }
 
-        return () -> {
-            Optional<? extends ModContainer> container = ModList.get().getModContainerById(modId);
-            if (container.isEmpty()) {
-                return false;
+        JsonElement conditionsEl = json.get(CONDITIONS_KEY);
+        if (conditionsEl == null || conditionsEl.isJsonNull()) {
+            return alwaysTrue();
+        }
+
+        if (conditionsEl.isJsonArray()) {
+            ConfigLoadCondition combined = alwaysTrue();
+            for (JsonElement element : conditionsEl.getAsJsonArray()) {
+                if (element == null || !element.isJsonObject()) {
+                    return alwaysFalse();
+                }
+                combined = combined.and(parseSingleCondition(element.getAsJsonObject()));
             }
-            ArtifactVersion version = container.get().getModInfo().getVersion();
-            return range.containsVersion(version);
+            return combined;
+        }
+
+        if (conditionsEl.isJsonObject()) {
+            return parseSingleCondition(conditionsEl.getAsJsonObject());
+        }
+
+        return alwaysFalse();
+    }
+
+    static ConfigLoadCondition parseSingleCondition(JsonObject condJson) {
+        if (condJson == null || !condJson.has("type")) {
+            return alwaysFalse();
+        }
+
+        String type = getOptionalString(condJson, "type");
+        if (type == null) {
+            return alwaysFalse();
+        }
+
+        return switch (type) {
+            case "config_flag" -> {
+                String flagKey = getOptionalString(condJson, "flag");
+                if (flagKey == null || flagKey.isBlank()) {
+                    yield alwaysFalse();
+                }
+                yield configFlag(flagKey);
+            }
+            case "mod_loaded" -> {
+                String modId = getOptionalString(condJson, "modid");
+                if (modId == null || modId.isBlank()) {
+                    yield alwaysFalse();
+                }
+                String range = firstNonBlank(
+                        getOptionalString(condJson, "version"),
+                        getOptionalString(condJson, "versionRange")
+                );
+                yield modLoaded(modId, range);
+            }
+            case "mod_not_loaded" -> {
+                String modId = getOptionalString(condJson, "modid");
+                if (modId == null || modId.isBlank()) {
+                    yield alwaysFalse();
+                }
+                String range = firstNonBlank(
+                        getOptionalString(condJson, "version"),
+                        getOptionalString(condJson, "versionRange")
+                );
+                yield modNotLoaded(modId, range);
+            }
+            case "and" -> parseChildList(condJson, "conditions", "values").stream()
+                    .reduce(alwaysTrue(), ConfigLoadCondition::and);
+            case "or" -> parseChildList(condJson, "conditions", "values").stream()
+                    .reduce(alwaysFalse(), ConfigLoadCondition::or);
+            case "not" -> {
+                JsonElement inner = condJson.has("condition")
+                        ? condJson.get("condition")
+                        : condJson.get("value");
+                if (inner == null || !inner.isJsonObject()) {
+                    yield alwaysFalse();
+                }
+                yield parseSingleCondition(inner.getAsJsonObject()).negate();
+            }
+            default -> alwaysTrue();
         };
     }
 
-    static ConfigLoadCondition modNotLoaded(String modId) {
-        return () -> !ModList.get().isLoaded(modId);
-    }
-
-    static ConfigLoadCondition configFlag(ForgeConfigSpec.BooleanValue flag) {
-        return flag::get;
-    }
-
-    static ConfigLoadCondition fromSupplier(BooleanSupplier supplier) {
-        return supplier::getAsBoolean;
-    }
-
-    static ConfigLoadCondition fromJson(JsonElement element) {
-        if (!element.isJsonObject()) {
-            return ALWAYS_TRUE;
+    private static java.util.List<ConfigLoadCondition> parseChildList(JsonObject parent, String primaryKey, String fallbackKey) {
+        JsonElement el = parent.has(primaryKey) ? parent.get(primaryKey) : parent.get(fallbackKey);
+        if (el == null || !el.isJsonArray()) {
+            return java.util.List.of(alwaysFalse());
         }
-        JsonObject obj = element.getAsJsonObject();
-        JsonElement raw = obj.remove("vhapi:conditions");
-        if (raw == null || !raw.isJsonArray()) {
-            return ALWAYS_TRUE;
-        }
-
-        List<ConfigLoadCondition> conditions = new ArrayList<>();
-        JsonArray array = raw.getAsJsonArray();
-        for (JsonElement entry : array) {
-            if (!entry.isJsonObject()) continue;
-            JsonObject condObj = entry.getAsJsonObject();
-            String type = condObj.has("type") ? condObj.get("type").getAsString() : "";
-            switch (type) {
-                case "mod_loaded" -> {
-                    if (obj.has("modid")) {
-                        String modId = obj.get("modid").getAsString();
-                        String versionRange = obj.has("version") && !obj.get("version").isJsonNull()
-                                ? obj.get("version").getAsString()
-                                : null;
-                        conditions.add(modLoaded(modId, versionRange));
-                    }
-                }
-                case "mod_not_loaded" -> {
-                    if (condObj.has("modid")) {
-                        conditions.add(modNotLoaded(condObj.get("modid").getAsString()));
-                    }
-                }
-                default -> {
-                }
+        List<ConfigLoadCondition> list = new ArrayList<>();
+        for (JsonElement child : el.getAsJsonArray()) {
+            if (child == null || !child.isJsonObject()) {
+                return java.util.List.of(alwaysFalse());
             }
+            list.add(parseSingleCondition(child.getAsJsonObject()));
         }
+        return list;
+    }
 
-        return () -> {
-            for (ConfigLoadCondition c : conditions) {
-                if (!c.test()) return false;
-            }
+    private static boolean isModLoadedWithRange(String modId, @Nullable String versionRangeSpec) {
+        ModList modList = ModList.get();
+        if (!modList.isLoaded(modId)) {
+            return false;
+        }
+        if (versionRangeSpec == null || versionRangeSpec.isBlank()) {
             return true;
-        };
+        }
+        return modList.getModContainerById(modId)
+                .map(container -> {
+                    try {
+                        VersionRange range = VersionRange.createFromVersionSpec(versionRangeSpec);
+                        ArtifactVersion installed = container.getModInfo().getVersion();
+                        return range.containsVersion(installed);
+                    } catch (InvalidVersionSpecificationException e) {
+                        return false;
+                    }
+                })
+                .orElse(false);
+    }
+
+    @Nullable
+    private static String getOptionalString(JsonObject obj, String key) {
+        if (!obj.has(key) || obj.get(key).isJsonNull()) {
+            return null;
+        }
+        JsonElement el = obj.get(key);
+        return el.isJsonPrimitive() ? el.getAsString() : null;
+    }
+
+    @Nullable
+    private static String firstNonBlank(@Nullable String a, @Nullable String b) {
+        if (a != null && !a.isBlank()) {
+            return a;
+        }
+        if (b != null && !b.isBlank()) {
+            return b;
+        }
+        return null;
     }
 }

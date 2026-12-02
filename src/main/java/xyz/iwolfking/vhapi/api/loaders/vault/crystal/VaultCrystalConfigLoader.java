@@ -11,6 +11,10 @@ import xyz.iwolfking.vhapi.api.loaders.lib.core.VaultConfigProcessor;
 import xyz.iwolfking.vhapi.api.util.LevelEntryListHelper;
 import xyz.iwolfking.vhapi.mixin.accessors.VaultCrystalConfigAccessor;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Objects;
+
 @Mod.EventBusSubscriber(modid = "vhapi", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class VaultCrystalConfigLoader extends VaultConfigProcessor<VaultCrystalConfig> {
 
@@ -53,12 +57,35 @@ public class VaultCrystalConfigLoader extends VaultConfigProcessor<VaultCrystalC
                         themeEntry -> themeEntry.level,
                         (existing, incoming, list) -> {
                             // Merge seasonalWeights if both exist
-                            if (existing.seasonalWeights != null && incoming.seasonalWeights != null) {
-                                incoming.seasonalWeights.forEach((k, v) -> {
-                                    existing.seasonalWeights.merge(k, v, (oldVal, newVal) -> {
-                                        // merge the DateRangeWeight lists
-                                        oldVal.ranges.addAll(newVal.ranges);
-                                        return oldVal;
+                            if (incoming.seasonalWeights != null) {
+                                if (existing.seasonalWeights == null) {
+                                    existing.seasonalWeights = new LinkedHashMap<>();
+                                }
+                                incoming.seasonalWeights.forEach((themeKey, incomingWeight) -> {
+                                    existing.seasonalWeights.compute(themeKey, (k, existingWeight) -> {
+                                        if (existingWeight == null) {
+                                            return incomingWeight;
+                                        }
+                                        if (incomingWeight == null || incomingWeight.ranges == null) {
+                                            return existingWeight;
+                                        }
+                                        if (existingWeight.ranges == null) {
+                                            existingWeight.ranges = new ArrayList<>(incomingWeight.ranges);
+                                            return existingWeight;
+                                        }
+                                        for (var incRange : incomingWeight.ranges) {
+                                            boolean matched = false;
+                                            for (var exRange : existingWeight.ranges) {
+                                                if (Objects.equals(exRange.from, incRange.from) && Objects.equals(exRange.to, incRange.to)) {
+                                                    exRange.weight = incRange.weight;
+                                                    matched = true;
+                                                }
+                                            }
+                                            if (!matched) {
+                                                existingWeight.ranges.add(incRange);
+                                            }
+                                        }
+                                        return existingWeight;
                                     });
                                 });
                             }

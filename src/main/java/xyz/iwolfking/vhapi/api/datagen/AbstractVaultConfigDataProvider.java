@@ -8,8 +8,10 @@ import iskallia.vault.config.Config;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.HashCache;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.common.ForgeConfigSpec;
 import org.jetbrains.annotations.Nullable;
+import xyz.iwolfking.vhapi.api.LoaderRegistry;
 import xyz.iwolfking.vhapi.api.data.core.ConfigData;
 import xyz.iwolfking.vhapi.api.datagen.lib.IPatchableProvider;
 import xyz.iwolfking.vhapi.api.datagen.lib.VaultConfigBuilder;
@@ -69,6 +71,15 @@ public abstract class AbstractVaultConfigDataProvider<B extends VaultConfigBuild
         configJsonConditions.computeIfAbsent(stripJsonExtension(fileName), k -> new ArrayList<>()).add(condObj);
     }
 
+    protected void addConfigFlagCondition(String fileName, String flagKey) {
+        JsonObject condObj = new JsonObject();
+        condObj.addProperty("type", "config_flag");
+        condObj.addProperty("flag", flagKey);
+        configJsonConditions
+                .computeIfAbsent(stripJsonExtension(fileName), k -> new ArrayList<>())
+                .add(condObj);
+    }
+
     protected void addPatchModLoadedCondition(String fileName, String modId) {
         addPatchModLoadedCondition(fileName, modId, null);
     }
@@ -82,7 +93,6 @@ public abstract class AbstractVaultConfigDataProvider<B extends VaultConfigBuild
         }
         patchJsonConditions.computeIfAbsent(normalizePatchKey(fileName), k -> new ArrayList<>()).add(condObj);
     }
-
 
     protected void addPatchCondition(String fileName, ConfigLoadCondition condition) {
         String key = normalizePatchKey(fileName);

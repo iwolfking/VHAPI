@@ -34,7 +34,7 @@ public final class ConfigPatches {
 
     public record Entry(String namespace, ConfigPatch patch, ConfigLoadCondition condition) {
         public Entry(String namespace, ConfigPatch patch) {
-            this(namespace, patch, ConfigLoadCondition.ALWAYS_TRUE);
+            this(namespace, patch, ConfigLoadCondition.alwaysTrue());
         }
 
         public boolean isEnabled(String targetPath) {
@@ -75,7 +75,7 @@ public final class ConfigPatches {
     }
 
     public static void useDataRunPatches(String namespace, Map<String, ConfigPatch> patches) {
-        useDataRunPatches(namespace, patches, ConfigLoadCondition.ALWAYS_TRUE);
+        useDataRunPatches(namespace, patches, ConfigLoadCondition.alwaysTrue());
     }
 
     public static void useDataRunPatches(String namespace, Map<String, ConfigPatch> patches, ConfigLoadCondition condition) {
