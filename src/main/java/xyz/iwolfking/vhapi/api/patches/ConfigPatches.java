@@ -1,10 +1,12 @@
 package xyz.iwolfking.vhapi.api.patches;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.data.loading.DatagenModLoader;
 import xyz.iwolfking.vhapi.VHAPI;
+import xyz.iwolfking.vhapi.api.lib.core.conditions.ConfigLoadCondition;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -16,6 +18,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public final class ConfigPatches {
@@ -24,11 +27,31 @@ public final class ConfigPatches {
     private static final String JSON = ".json";
     private static Map<String, List<Entry>> loaded = Collections.emptyMap();
     private static final Map<String, List<Entry>> DATA_RUN = new TreeMap<>();
+    private static final Map<String, ConfigLoadCondition> RUNTIME_CONDITIONS = new ConcurrentHashMap<>();
 
     private ConfigPatches() {
     }
 
-    public record Entry(String namespace, ConfigPatch patch) {
+    public record Entry(String namespace, ConfigPatch patch, ConfigLoadCondition condition) {
+        public Entry(String namespace, ConfigPatch patch) {
+            this(namespace, patch, ConfigLoadCondition.ALWAYS_TRUE);
+        }
+
+        public boolean isEnabled(String targetPath) {
+            if (condition != null && !condition.test()) {
+                return false;
+            }
+            ConfigLoadCondition runtimeCond = RUNTIME_CONDITIONS.get(normalize(targetPath));
+            return runtimeCond == null || runtimeCond.test();
+        }
+    }
+
+    public static void registerCondition(String patchPath, ConfigLoadCondition condition) {
+        RUNTIME_CONDITIONS.merge(normalize(patchPath), condition, ConfigLoadCondition::and);
+    }
+
+    public static void clearConditions() {
+        RUNTIME_CONDITIONS.clear();
     }
 
     public static void reload(Map<ResourceLocation, JsonElement> configs) {
@@ -37,10 +60,12 @@ public final class ConfigPatches {
             if (!id.getPath().startsWith(DIRECTORY + "/")) {
                 return;
             }
-            String path = id.getPath().substring(DIRECTORY.length() + 1) + JSON;
+            String path = normalize(id.getPath().substring(DIRECTORY.length() + 1) + JSON);
             try {
-                ConfigPatch patch = ConfigPatch.fromJson(json.getAsJsonObject());
-                patches.computeIfAbsent(path, p -> new ArrayList<>()).add(new Entry(id.getNamespace(), patch));
+                JsonObject jsonObj = json.getAsJsonObject();
+                ConfigLoadCondition condition = ConfigLoadCondition.fromJson(jsonObj);
+                ConfigPatch patch = ConfigPatch.fromJson(jsonObj);
+                patches.computeIfAbsent(path, p -> new ArrayList<>()).add(new Entry(id.getNamespace(), patch, condition));
             } catch (RuntimeException e) {
                 VHAPI.LOGGER.error("Config patch {} could not be read; {} loads without it", id, path, e);
             }
@@ -50,10 +75,15 @@ public final class ConfigPatches {
     }
 
     public static void useDataRunPatches(String namespace, Map<String, ConfigPatch> patches) {
+        useDataRunPatches(namespace, patches, ConfigLoadCondition.ALWAYS_TRUE);
+    }
+
+    public static void useDataRunPatches(String namespace, Map<String, ConfigPatch> patches, ConfigLoadCondition condition) {
         patches.forEach((path, patch) -> {
-            List<Entry> entries = DATA_RUN.computeIfAbsent(path, p -> new ArrayList<>());
+            String normalized = normalize(path);
+            List<Entry> entries = DATA_RUN.computeIfAbsent(normalized, p -> new ArrayList<>());
             entries.removeIf(entry -> entry.namespace().equals(namespace));
-            entries.add(new Entry(namespace, patch));
+            entries.add(new Entry(namespace, patch, condition));
             entries.sort(Comparator.comparing(Entry::namespace));
         });
     }
@@ -74,8 +104,21 @@ public final class ConfigPatches {
         if (path == null) {
             return List.of();
         }
+        String normalized = normalize(path);
         Map<String, List<Entry>> source = DatagenModLoader.isRunningDataGen() ? DATA_RUN : loaded;
-        return source.getOrDefault(path, List.of());
+
+        List<Entry> matches = source.get(normalized);
+        if (matches == null || matches.isEmpty()) {
+            int slash = normalized.lastIndexOf('/');
+            if (slash >= 0) {
+                matches = source.get(normalized.substring(slash + 1));
+            }
+        }
+        if (matches == null || matches.isEmpty()) {
+            return List.of();
+        }
+
+        return matches.stream().filter(entry -> entry.isEnabled(normalized)).toList();
     }
 
     @Nullable
@@ -98,6 +141,9 @@ public final class ConfigPatches {
     public static JsonElement apply(String path, List<Entry> entries, JsonElement base) {
         JsonElement json = base;
         for (Entry entry : entries) {
+            if (!entry.isEnabled(path)) {
+                continue;
+            }
             ConfigPatch patch = entry.patch();
             ConfigPatch.Result result = patch.apply(json);
             for (String failure : result.failures()) {
@@ -118,5 +164,13 @@ public final class ConfigPatches {
             VHAPI.LOGGER.error("Config patches for {} produced a config the base mod cannot read; loading the unpatched file", path, e);
             return deserialize.apply(new StringReader(base.toString()));
         }
+    }
+
+    private static String normalize(String path) {
+        String normalized = path.replace('\\', '/');
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        return normalized;
     }
 }

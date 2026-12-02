@@ -1,5 +1,6 @@
 package xyz.iwolfking.vhapi.api.loaders.lib.core;
 
+import com.google.gson.JsonElement;
 import iskallia.vault.config.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.common.Mod;
@@ -9,7 +10,6 @@ import xyz.iwolfking.vhapi.api.events.VaultGenConfigEvent;
 import xyz.iwolfking.vhapi.api.lib.core.readers.CustomVaultConfigReader;
 import xyz.iwolfking.vhapi.api.lib.core.processors.IConfigProcessor;
 import xyz.iwolfking.vhapi.api.util.ResourceLocUtils;
-import xyz.iwolfking.vhapi.api.util.vhapi.VHAPILoggerUtils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,15 +42,34 @@ public abstract class VaultConfigProcessor<T extends Config> implements IConfigP
 
     public void processMatchingConfigs() {
         this.CUSTOM_CONFIGS.clear();
-        this.CUSTOM_CONFIGS.putAll(MANUAL_CONFIGS);
+        this.MANUAL_CONFIGS.forEach((key, config) -> {
+            ResourceLocation fullId = ResourceLocation.fromNamespaceAndPath(
+                    key.getNamespace(),
+                    directory + "/" + key.getPath()
+            );
+            if (LoaderRegistry.VHAPI_DATA_LOADER.isConditionMet(fullId)
+                    && !LoaderRegistry.VHAPI_DATA_LOADER.getIgnoredConfigs().contains(fullId)) {
+                this.CUSTOM_CONFIGS.put(key, config);
+            }
+        });
 
         CustomVaultConfigReader<T> configReader = new CustomVaultConfigReader<>();
-        for(ResourceLocation key : LoaderRegistry.VHAPI_DATA_LOADER.JSON_DATA.keySet()) {
-            //Attempt to process all configs under the specified directory.
-            if(key.getPath().startsWith(directory)) {
-                T config = configReader.readCustomConfig(key.getPath(), LoaderRegistry.VHAPI_DATA_LOADER.JSON_DATA.get(key), instance.getClass());
-                if(config != null) {
-                    CUSTOM_CONFIGS.put(ResourceLocation.fromNamespaceAndPath(key.getNamespace(), ResourceLocUtils.removePrefixFromId(directory + "/", key).getPath()), config);
+        for (Map.Entry<ResourceLocation, JsonElement> entry : LoaderRegistry.VHAPI_DATA_LOADER.JSON_DATA.entrySet()) {
+            ResourceLocation key = entry.getKey();
+            if (key.getPath().startsWith(directory)) {
+                JsonElement element = entry.getValue();
+                if (!LoaderRegistry.VHAPI_DATA_LOADER.shouldLoadConfig(key, element)) {
+                    continue;
+                }
+                T config = configReader.readCustomConfig(key.getPath(), element, instance.getClass());
+                if (config != null) {
+                    CUSTOM_CONFIGS.put(
+                            ResourceLocation.fromNamespaceAndPath(
+                                    key.getNamespace(),
+                                    ResourceLocUtils.removePrefixFromId(directory + "/", key).getPath()
+                            ),
+                            config
+                    );
                 }
             }
         }
