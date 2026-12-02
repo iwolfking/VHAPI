@@ -63,7 +63,7 @@ public abstract class AbstractUniqueGearProvider implements DataProvider {
         JsonObject modelRolls = new JsonObject();
         String[] itemTypes = {
                 "AXE","WAND","SWORD","ARMOR","SHIELD","FOCUS","MAGNETS",
-                "TRIDENT","BATTLESTAFF","PLUSHIE","LOOT_SACK", "JEWEL", "RANG"
+                "TRIDENT","BATTLESTAFF","PLUSHIE","LOOT_SACK", "JEWEL", "RANG", "SCEPTER", "ROD"
         };
 
         for (String type : itemTypes) {
@@ -220,7 +220,6 @@ public abstract class AbstractUniqueGearProvider implements DataProvider {
         obj.addProperty("name", entry.name());
         obj.addProperty("item", entry.item().getRegistryName().toString());
 
-        // NEW: models array
         JsonArray models = new JsonArray();
         entry.models().forEach(m -> {
             JsonObject mObj = new JsonObject();
