@@ -1,19 +1,20 @@
 package xyz.iwolfking.vhapi.api.extensions.client;
 
 import iskallia.vault.client.atlas.TextureAtlasRegion;
+import iskallia.vault.client.gui.screen.options.WorldRulesTab;
+import iskallia.vault.container.VaultForgeContainer;
 import net.minecraft.resources.ResourceLocation;
 import xyz.iwolfking.vhapi.api.extensions.lib.IEnumFactory;
 
 public class WorldRulesTabFactory implements IEnumFactory {
     public static final WorldRulesTabFactory INSTANCE = new WorldRulesTabFactory();
-    private static final String TAB_CLASS = "iskallia.vault.client.gui.screen.options.WorldRulesTab";
 
     private WorldRulesTabFactory() {
     }
 
     @Override
     public String getTargetEnumClassName() {
-        return TAB_CLASS;
+        return WorldRulesTab.class.getName();
     }
 
     @Override

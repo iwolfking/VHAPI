@@ -188,6 +188,8 @@
     "patches.MixinLootTablePatches",
     "patches.MixinVoidCrucibleCustomItemConfigPatches",
     "recipes.MixinSealAnvilRecipe",
+    "registry.forge_tab.MixinForgeStock",
+    "registry.forge_tab.MixinVaultForgeTileEntity",
     "registry.gear.MixinGearModelRollRaritiesConfig",
     "registry.gear.MixinMainModDynamicModels",
     "registry.gear.MixinModModels",
@@ -205,6 +207,7 @@
     "models.MixinDeckCoreItem",
     "models.MixinDeckItem",
     "models.MixinEtchingItem",
+    "registry.forge_tab.MixinVaultForgeScreen",
     "registry.sprites.MixinModTextureAtlases",
     "registry.sprites.MixinModTextureAtlasesRemastered",
     "registry.sprites.MixinResourceTextureAtlasHolder"

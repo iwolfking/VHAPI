@@ -1,20 +1,19 @@
 package xyz.iwolfking.vhapi.api.extensions.client;
 
 import iskallia.vault.client.atlas.TextureAtlasRegion;
+import iskallia.vault.client.gui.screen.options.OptionsMenuTab;
 import net.minecraft.resources.ResourceLocation;
 import xyz.iwolfking.vhapi.api.extensions.lib.IEnumFactory;
 
 public class OptionsMenuTabFactory implements IEnumFactory {
     public static final OptionsMenuTabFactory INSTANCE = new OptionsMenuTabFactory();
 
-    private static final String TAB_CLASS = "iskallia.vault.client.gui.screen.options.OptionsMenuTab";
-
     private OptionsMenuTabFactory() {
     }
 
     @Override
     public String getTargetEnumClassName() {
-        return TAB_CLASS;
+        return OptionsMenuTab.class.getName();
     }
 
     @Override
