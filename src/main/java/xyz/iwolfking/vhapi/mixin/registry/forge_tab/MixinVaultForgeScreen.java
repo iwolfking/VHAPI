@@ -9,13 +9,13 @@ import iskallia.vault.client.gui.screen.options.ui.OptionsWidgets;
 import iskallia.vault.client.gui.tooltip.TooltipSeparator;
 import iskallia.vault.container.VaultForgeContainer;
 import iskallia.vault.gear.crafting.recipe.VaultForgeRecipe;
-import iskallia.vault.network.message.VaultForgeRequestCraftMessage;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import xyz.iwolfking.vhapi.VHAPI;
 import xyz.iwolfking.vhapi.api.client.ui.ForgeInfoBox;
 import xyz.iwolfking.vhapi.api.client.ui.ForgeRecipeGrid;
 import xyz.iwolfking.vhapi.api.extensions.client.VaultForgeTabFactory;
@@ -54,6 +55,20 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
     @Final
     private Map<String, VaultForgeRecipe> buttonRecipes;
 
+    @Unique
+    private final Map<VaultForgeContainer.Tab, VaultForgeRecipe> vhapi$hoveredRecipes = new HashMap<>();
+
+    @Unique
+    private void vhapi$updateHoveredRecipe(VaultForgeContainer.Tab targetTab, List<VaultForgeRecipe> recipes) {
+        String hoverId = this.input.hoverId();
+        if (hoverId != null && this.menu.getCarried().isEmpty()) {
+            VaultForgeRecipe hovered = this.buttonRecipes.get(hoverId);
+            if (hovered != null && recipes.contains(hovered)) {
+                this.vhapi$hoveredRecipes.put(targetTab, hovered);
+            }
+        }
+    }
+
     protected MixinVaultForgeScreen(VaultForgeContainer container, Inventory inventory, Component title, int windowWidth, int windowHeight) {
         super(container, inventory, title, windowWidth, windowHeight);
     }
@@ -81,6 +96,13 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
                 public OptionsInput.Hit tooltip(OptionsInput.Hit hit, VaultForgeRecipe recipe, boolean canCraft) {
                     buttonRecipes.put(hit.id(), recipe);
                     return hit.tooltipLeftOfCursor(hit.tooltipMinScreenY()).tooltip(() -> vhapi$recipeTooltip(recipe, canCraft));
+                }
+
+                @Override
+                public void hovered(@Nullable VaultForgeRecipe recipe) {
+                    if (recipe != null) {
+                        vhapi$hoveredRecipes.put(tab, recipe);
+                    }
                 }
             });
             TAB_TO_GRID.put(tab, grid);
@@ -110,18 +132,43 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
     @Inject(method = "drawPanel", at = @At("TAIL"))
     private void vhapi$drawPanel(long now, CallbackInfo ci) {
         VaultForgeTabFactory.INSTANCE.getGridData().forEach((tab1, gridData) -> {
-            if(this.tab.equals(tab1)) {
+            if (this.tab.equals(tab1)) {
                 List<ForgeInfoBox.Entry> lines = new ArrayList<>();
-                lines.add(ForgeInfoBox.text(gridData.header(), 16777215));
-                lines.add(ForgeInfoBox.gap());
-                lines.add(ForgeInfoBox.text("Hover or click a recipe to inspect or craft it.", 11184810));
+                VaultForgeRecipe hovered = this.vhapi$hoveredRecipes.get(tab1);
+
+                if (hovered == null) {
+                    lines.add(ForgeInfoBox.text(gridData.header(), 16777215));
+                    lines.add(ForgeInfoBox.gap());
+                    lines.add(ForgeInfoBox.text("Hover or click a recipe to inspect or craft it.", 11184810));
+                } else {
+                    ItemStack made = this.display(hovered);
+                    lines.add(ForgeInfoBox.rich(made.getHoverName()));
+                    lines.add(ForgeInfoBox.gap());
+
+                    List<Component> allTooltip = made.getTooltipLines(
+                            net.minecraft.client.Minecraft.getInstance().player,
+                            net.minecraft.world.item.TooltipFlag.Default.NORMAL
+                    );
+                    for (int i = 1; i < allTooltip.size(); i++) {
+                        Component tipLine = allTooltip.get(i);
+                        if (!tipLine.getString().isBlank()) {
+                            lines.add(ForgeInfoBox.text(tipLine.getString(), 16777215));
+                        }
+                    }
+
+                    lines.add(ForgeInfoBox.gap());
+                    for (ItemStack input : hovered.getInputs(this.level())) {
+                        lines.add(ForgeInfoBox.rich(this.costLine(input)));
+                    }
+                }
+
                 ForgeInfoBox.draw(this.canvas, 188.0F, 8.0F, lines);
             }
         });
     }
 
     @Inject(method = "tabTitle", at = @At("HEAD"), cancellable = true)
-    private static void woldsVaults$tabTitle(VaultForgeContainer.Tab tab, CallbackInfoReturnable<String> cir) {
+    private static void vhapi$tabTitle(VaultForgeContainer.Tab tab, CallbackInfoReturnable<String> cir) {
         VaultForgeTabFactory.INSTANCE.getGridData().forEach((tab1, gridData) -> {
             if(tab.equals(tab1)) {
                 cir.setReturnValue(gridData.tabTitle());
@@ -130,7 +177,7 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
     }
 
     @Inject(method = "emptyIcon", at = @At("HEAD"), cancellable = true)
-    private void woldsVaults$emptyIcon(CallbackInfoReturnable<CanvasBigSlot.EmptyIcon> cir) {
+    private void vhapi$emptyIcon(CallbackInfoReturnable<CanvasBigSlot.EmptyIcon> cir) {
         VaultForgeTabFactory.INSTANCE.getGridData().forEach((tab1, gridData) -> {
             if(this.tab.equals(tab1)) {
                 cir.setReturnValue(gridData.emptyIcon());
@@ -146,9 +193,10 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
                     shift = At.Shift.BEFORE
             )
     )
-    private void drawWeavingTab(long now, CallbackInfo ci) {
+    private void drawTabs(long now, CallbackInfo ci) {
+        this.vhapi$hoveredRecipes.remove(this.tab);
         TAB_TO_GRID.forEach((tab1, recipeGrid) -> {
-            if(this.tab.equals(tab1)) {
+            if (this.tab.equals(tab1)) {
                 List<VaultForgeRecipe> recipes = vhapi$getRecipesForTab(tab1);
                 recipeGrid.draw(
                         recipeGrid.getHost(),

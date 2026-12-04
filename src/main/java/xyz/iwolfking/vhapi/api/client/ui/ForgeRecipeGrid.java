@@ -105,6 +105,10 @@ public final class ForgeRecipeGrid {
                 .draw();
 
         host.tooltip(hit, recipe, canCraft);
+
+        if (this.input.isHovered(id)) {
+            host.hovered(recipe);
+        }
     }
 
     public Host getHost() {
@@ -140,5 +144,9 @@ public final class ForgeRecipeGrid {
         void select(VaultForgeRecipe recipe, boolean canCraft, String widgetId, float x, float y);
 
         OptionsInput.Hit tooltip(OptionsInput.Hit hit, VaultForgeRecipe recipe, boolean canCraft);
+
+
+        default void hovered(@Nullable VaultForgeRecipe recipe) {
+        }
     }
 }

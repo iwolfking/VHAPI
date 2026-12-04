@@ -4,7 +4,6 @@ import iskallia.vault.client.gui.screen.canvas.CanvasBigSlot;
 import iskallia.vault.config.recipe.ForgeRecipeType;
 import iskallia.vault.container.VaultForgeContainer;
 import net.minecraft.resources.ResourceLocation;
-import xyz.iwolfking.vhapi.api.client.ui.ForgeRecipeGrid;
 import xyz.iwolfking.vhapi.api.extensions.lib.IEnumFactory;
 
 import java.util.HashMap;
