@@ -1,15 +1,15 @@
 package xyz.iwolfking.vhapi.api.events.vault;
 
 import iskallia.vault.core.event.Event;
+import xyz.iwolfking.vhapi.api.events.vault.impl.client.SocketRefusalEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class VaultEvents {
-    public static final List<Event<?, ?>> REGISTRY = new ArrayList();
+public class CommonVaultEvents {
+    public static final List<Event<?, ?>> REGISTRY = new ArrayList<>();
 
-
-    public VaultEvents() {
+    public CommonVaultEvents() {
     }
 
     public static void release(Object reference) {

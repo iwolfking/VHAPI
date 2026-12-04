@@ -165,6 +165,7 @@
     "custom.MixinTransmogTableBlock",
     "custom.MixinVaultAltarIngredientsConfig",
     "custom.MixinVaultRecyclerTileEntity",
+    "events.MixinCrystalWorkbenchPreview",
     "extension_handling.MixinIdentityRevealEffects",
     "extension_handling.MixinObjectiveHudPreview",
     "extension_handling.MixinStatisticsElementContainerScreenData",

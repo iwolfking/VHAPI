@@ -4,6 +4,7 @@ import iskallia.vault.client.data.ClientForgeRecipesData;
 import iskallia.vault.client.gui.screen.block.forge.VaultForgeScreen;
 import iskallia.vault.client.gui.screen.canvas.CanvasBigSlot;
 import iskallia.vault.client.gui.screen.canvas.CanvasContainerScreen;
+import iskallia.vault.client.gui.screen.canvas.CanvasTopTabs;
 import iskallia.vault.client.gui.screen.options.ui.OptionsInput;
 import iskallia.vault.client.gui.screen.options.ui.OptionsWidgets;
 import iskallia.vault.client.gui.tooltip.TooltipSeparator;
@@ -29,7 +30,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.iwolfking.vhapi.VHAPI;
 import xyz.iwolfking.vhapi.api.client.ui.ForgeInfoBox;
 import xyz.iwolfking.vhapi.api.client.ui.ForgeRecipeGrid;
+import xyz.iwolfking.vhapi.api.events.vault.ClientVaultEvents;
+import xyz.iwolfking.vhapi.api.events.vault.impl.client.VaultForgeTabSelectEvent;
 import xyz.iwolfking.vhapi.api.extensions.client.VaultForgeTabFactory;
+import xyz.iwolfking.woldsvaults.events.VaultEvents;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,6 +63,8 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
 
     @Unique
     private final Map<VaultForgeContainer.Tab, VaultForgeRecipe> vhapi$hoveredRecipes = new HashMap<>();
+
+    private static final int CANCEL_TEXT_RGB = 16733525;
 
     @Unique
     private void vhapi$updateHoveredRecipe(VaultForgeContainer.Tab targetTab, List<VaultForgeRecipe> recipes) {
@@ -222,6 +228,30 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
                 .stream()
                 .filter(recipe -> recipe.getType() == VaultForgeTabFactory.INSTANCE.getAssociatedRecipeType(tab))
                 .toList();
+    }
+
+    @Inject(method = "selectTab", at = @At("HEAD"), cancellable = true)
+    private void vhapi$onSelectTab(VaultForgeContainer.Tab selected, String hitId, CallbackInfo ci) {
+        if (selected == this.tab) {
+            return;
+        }
+
+        VaultForgeTabSelectEvent.Data data = new VaultForgeTabSelectEvent.Data(this.tab, selected, hitId);
+        ClientVaultEvents.VAULT_FORGE_TAB_SELECT_EVENT.invoke(data);
+
+        if (data.isCanceled()) {
+            long now = this.input.now();
+            this.effects.shake(hitId, now);
+
+            String reason = data.getCancelReason();
+            if (reason != null && !reason.isBlank()) {
+                float tabX = CanvasTopTabs.columnX(selected.ordinal()) + 10.0F;
+                float tabY = CanvasTopTabs.edgeY(CanvasTopTabs.Edge.TOP, 240.0F) - 6.0F;
+                this.effects.pop(reason, tabX, tabY, CANCEL_TEXT_RGB, 1.0F, 1.0F, 12.0F, 1100L, now);
+            }
+
+            ci.cancel();
+        }
     }
 
     @Shadow

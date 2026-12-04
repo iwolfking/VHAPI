@@ -1,5 +1,9 @@
 package xyz.iwolfking.vhapi.api.datagen;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import iskallia.vault.config.greed.GreedHouseTuning;
 import iskallia.vault.config.greed.GreedTraderConfig;
 import iskallia.vault.core.world.roll.IntRoll;
@@ -12,11 +16,15 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.world.item.ItemStack;
+import xyz.iwolfking.vhapi.api.datagen.lib.IPatchableProvider;
 import xyz.iwolfking.vhapi.api.datagen.lib.VaultConfigBuilder;
+import xyz.iwolfking.vhapi.api.patches.ConfigPatch;
 import xyz.iwolfking.vhapi.mixin.accessors.GreedTraderConfigAccessor;
 
 public abstract class AbstractGreedTraderProvider
-        extends AbstractVaultConfigDataProvider<AbstractGreedTraderProvider.Builder> {
+        extends AbstractVaultConfigDataProvider<AbstractGreedTraderProvider.Builder> implements IPatchableProvider<AbstractGreedTraderProvider.Builder> {
+    private final List<ConfigPatch.Op> patchOps = new ArrayList<>();
+
     protected AbstractGreedTraderProvider(DataGenerator generator, String modid) {
         super(generator, modid, "greed/greed_trader", Builder::new);
     }
@@ -26,6 +34,26 @@ public abstract class AbstractGreedTraderProvider
     @Override
     public String getName() {
         return modid + " Greed Trader Data Provider";
+    }
+
+    @Override
+    public void registerPatches(PatchCollector collector) {
+        if (!this.patchOps.isEmpty()) {
+            collector.put("greed/greed_trader.json", new ConfigPatch(null, this.patchOps));
+        }
+    }
+
+    public void addPatchOp(String type, JsonArray path, @Nullable JsonElement value) {
+        this.patchOps.add(new ConfigPatch.Op(type, path, value));
+    }
+
+    public void setDealWeight(String deal, double weight) {
+        JsonArray path = new JsonArray();
+        path.add("house");
+        path.add("deals");
+        path.add(deal);
+        path.add("weight");
+        addPatchOp(ConfigPatch.SET, path, new JsonPrimitive(weight));
     }
 
     public static class Builder extends VaultConfigBuilder<GreedTraderConfig> {

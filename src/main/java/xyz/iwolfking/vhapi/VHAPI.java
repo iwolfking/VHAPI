@@ -29,7 +29,7 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import oshi.util.tuples.Pair;
 import xyz.iwolfking.vhapi.api.LoaderRegistry;
-import xyz.iwolfking.vhapi.api.events.vault.VaultEvents;
+import xyz.iwolfking.vhapi.api.events.vault.ClientVaultEvents;
 import xyz.iwolfking.vhapi.api.registry.VaultGearRegistry;
 import xyz.iwolfking.vhapi.api.registry.VaultObjectiveRegistry;
 import xyz.iwolfking.vhapi.api.util.ResourceLocUtils;
@@ -81,7 +81,7 @@ public class VHAPI {
         });
 
         MinecraftForge.EVENT_BUS.register(this);
-        VaultEvents.init();
+        ClientVaultEvents.init();
 
     }
 
