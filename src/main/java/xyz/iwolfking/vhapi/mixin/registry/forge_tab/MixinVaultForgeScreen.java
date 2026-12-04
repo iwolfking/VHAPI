@@ -10,11 +10,13 @@ import iskallia.vault.client.gui.tooltip.TooltipSeparator;
 import iskallia.vault.container.VaultForgeContainer;
 import iskallia.vault.gear.crafting.recipe.VaultForgeRecipe;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextComponent;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -146,8 +148,8 @@ public abstract class MixinVaultForgeScreen extends CanvasContainerScreen<VaultF
                     lines.add(ForgeInfoBox.gap());
 
                     List<Component> allTooltip = made.getTooltipLines(
-                            net.minecraft.client.Minecraft.getInstance().player,
-                            net.minecraft.world.item.TooltipFlag.Default.NORMAL
+                            Minecraft.getInstance().player,
+                            TooltipFlag.Default.NORMAL
                     );
                     for (int i = 1; i < allTooltip.size(); i++) {
                         Component tipLine = allTooltip.get(i);
