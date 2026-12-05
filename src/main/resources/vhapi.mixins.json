@@ -166,6 +166,7 @@
     "custom.MixinVaultAltarIngredientsConfig",
     "custom.MixinVaultRecyclerTileEntity",
     "events.MixinCrystalWorkbenchPreview",
+    "events.MixinWorldRules",
     "extension_handling.MixinIdentityRevealEffects",
     "extension_handling.MixinObjectiveHudPreview",
     "extension_handling.MixinStatisticsElementContainerScreenData",
