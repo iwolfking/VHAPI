@@ -67,6 +67,7 @@
     "accessors.FarmerTwerkerAccessor",
     "accessors.FloatingItemRewardChallengeActionConfigAccessor",
     "accessors.ForfeitChallengeActionConfigAccessor",
+    "accessors.ForgeRecipesConfigAccessor",
     "accessors.GearModelRollRaritiesAccessor",
     "accessors.GreedTraderConfigAccessor",
     "accessors.GreedTraderConfigAccessor$CatalystBuilderAccessor",
