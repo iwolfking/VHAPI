@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(CustomisationDiscoveryConfig.class)
+@Mixin(value = CustomisationDiscoveryConfig.class, remap = false)
 public interface CustomisationDiscoveryConfigAccessor {
 
     @Accessor("prefixes")

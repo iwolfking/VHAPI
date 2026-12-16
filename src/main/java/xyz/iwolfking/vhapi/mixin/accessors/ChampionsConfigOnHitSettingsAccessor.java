@@ -4,7 +4,7 @@ import iskallia.vault.config.ChampionsConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ChampionsConfig.OnHitSettings.class)
+@Mixin(value = ChampionsConfig.OnHitSettings.class, remap = false)
 public interface ChampionsConfigOnHitSettingsAccessor {
 
     @Accessor("enabled")

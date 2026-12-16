@@ -5,7 +5,7 @@ import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(PrestigePowersConfig.Ladder.class)
+@Mixin(value = PrestigePowersConfig.Ladder.class, remap = false)
 public interface PrestigePowersConfigLadderAccessor {
 
     @Accessor("tierPrices")

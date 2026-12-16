@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(MonolithConfig.class)
+@Mixin(value = MonolithConfig.class, remap = false)
 public interface MonolithConfigAccessor {
 
     @Accessor("tiers")

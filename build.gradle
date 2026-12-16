@@ -13,7 +13,7 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
-    id 'com.radimous.vh-addon-dev' version '0.3.6'
+    id 'com.radimous.vh-addon-dev' version 'latest.release'
 }
 
 apply plugin: 'org.spongepowered.mixin'
@@ -152,6 +152,7 @@ repositories {
 
 }
 vhaddon {
+    vhVersion = "latest-regular"
     moddedConfigDestinations = ["run-data"]
 }
 
@@ -169,10 +170,10 @@ dependencies {
     }
 
     //Remastered
-    //implementation fg.deobf("curse.maven:vault-hunters-official-mod-458203:9714466")
+    //implementation fg.deobf("curse.maven:vault-hunters-official-mod-458203:10202754")
 
     //Base
-    implementation fg.deobf("curse.maven:vault-hunters-official-mod-458203:9761357")
+    implementation fg.deobf("curse.maven:vault-hunters-official-mod-458203:10202757")
 
     implementation fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}:api")
     runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}")

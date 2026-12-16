@@ -5,7 +5,7 @@ import iskallia.vault.skill.tree.PrestigeTree;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(PrestigePowersConfig.class)
+@Mixin(value = PrestigePowersConfig.class, remap = false)
 public interface PrestigePowersConfigAccessor {
 
     @Accessor("tree")

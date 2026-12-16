@@ -7,7 +7,7 @@ import net.minecraft.world.item.Item;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(VaultStashConfig.class)
+@Mixin(value = VaultStashConfig.class, remap = false)
 public interface VaultStashConfigAccessor {
 
     @Accessor("categories")

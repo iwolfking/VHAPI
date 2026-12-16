@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(ForgeRecipesConfig.class)
+@Mixin(value = ForgeRecipesConfig.class, remap = false)
 public interface ForgeRecipesConfigAccessor {
    @Accessor("inputItemCache")
    Set<Item> vhapi$getInputItemCache();
