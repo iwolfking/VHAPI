@@ -198,8 +198,7 @@
     "registry.gear.MixinVaultGearWorkbenchConfig",
     "registry.modifiers.MixinVaultModifiersConfig",
     "registry.objective.MixinClassicListenersLogic",
-    "registry.objective.MixinVaultRegistry",
-    "tags.MixinTagLoader"
+    "registry.objective.MixinVaultRegistry"
   ],
   "client": [
     "accessors.ModKeybindsAccessor",
