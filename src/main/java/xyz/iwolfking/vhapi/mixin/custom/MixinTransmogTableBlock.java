@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.iwolfking.vhapi.config.VHAPIConfig;
 
 import javax.annotation.Nullable;
-import java.util.Collection;
+import java.util.function.Predicate;
 
 /**
  * Mixin Class currently used to ignore the patreon check when checking in the transmog table
@@ -24,11 +24,11 @@ public abstract class MixinTransmogTableBlock {
         return null;
     }
 
-    @Inject(method = "canTransmogModel", at = @At("HEAD"), cancellable = true)
-    private static void preventPatreonCheck(Player player, Collection<ResourceLocation> discoveredModelIds, ResourceLocation modelId, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "canTransmogModel(Lnet/minecraft/world/entity/player/Player;Ljava/util/function/Predicate;Lnet/minecraft/resources/ResourceLocation;)Z", at = @At("HEAD"), cancellable = true)
+    private static void preventPatreonCheck(Player player, Predicate<ResourceLocation> isDiscovered, ResourceLocation modelId, CallbackInfoReturnable<Boolean> cir) {
         if(VHAPIConfig.SERVER.allowPatreonUnlocks.get()) {
             Boolean allowed = checkModelAccess(player, modelId);
-            cir.setReturnValue((allowed != null && allowed) || discoveredModelIds.contains(modelId));
+            cir.setReturnValue((allowed != null && allowed) || isDiscovered.test(modelId));
         }
     }
 
