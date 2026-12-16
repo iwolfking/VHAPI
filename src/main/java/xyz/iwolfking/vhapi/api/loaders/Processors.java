@@ -247,9 +247,7 @@ public class Processors {
         public static final RaidActionsConfigLoader RAID_ACTIONS_CONFIG_LOADER = new RaidActionsConfigLoader();
         public static final TranslationsConfigLoader TRANSLATIONS_CONFIG_LOADER = new TranslationsConfigLoader();
         public static final VaultStashConfigLoader VAULT_STASH_CONFIG_LOADER = new VaultStashConfigLoader();
-        public static final VoidCrucibleConfigLoader VOID_CRUCIBLE_CONFIG_LOADER = new VoidCrucibleConfigLoader();
         public static final ThemeLoreConfigLoader THEME_AUGMENT_LORE_CONFIG = new ThemeLoreConfigLoader();
-        public static final BestiaryConfigLoader BESTIARY_CONFIG_LOADER = new BestiaryConfigLoader();
         public static final AntiquesConfigLoader ANTIQUES_CONFIG_LOADER = new AntiquesConfigLoader();
         public static final VaultRoomMapsIconConfigLoader VAULT_ROOM_MAPS_ICON_CONFIG_LOADER = new VaultRoomMapsIconConfigLoader();
         public static final VaultItemsConfigLoader VAULT_ITEMS_CONFIG_LOADER = new VaultItemsConfigLoader();
