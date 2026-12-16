@@ -552,50 +552,51 @@ public class VHAPIJEIPlugin implements IModPlugin {
 
     public static List<LabeledLootInfo> getDeckSockets() {
         List<LabeledLootInfo> lootInfo = new ArrayList<>();
-        ((DeckModifiersConfigAccessor)ModConfigs.DECK_MODIFIERS).getPools().forEach(((s, entries) -> {
-            List<ItemStack> deckSockets = new ArrayList<>();
-
-            int totalWeight = (int) entries.getTotalWeight();
-            entries.forEach((string, weight) -> {
-                ItemStack deckSocket = new ItemStack(ModItems.DECK_SOCKET);
-
-                DeckModifier<?> mod = ModConfigs.DECK_MODIFIERS.getById(string).orElse(null);
-                if(mod == null) {
-                    deckSockets.add(formatItemStack(new ItemStack(Blocks.BARRIER), 1, 1, weight, totalWeight, 1));
-                    return;
-                }
-
-                DeckSocketItem.setDeckModifier(deckSocket, mod);
-
-                if(deckSocket.getItem() instanceof DeckSocketItem deckSocketItem) {
-                    deckSocketItem.initialize(deckSocket, ChunkRandom.any());
-                }
-
-
-                deckSockets.add(formatDeckCore(deckSocket, 1, 1, weight, totalWeight, 1, mod.getId()));
-
-            });
-
-
-            lootInfo.add(LabeledLootInfo.of(deckSockets, new TextComponent(StringUtils.convertToTitleCase(s) + " Pool"), null));
-        }));
-
-        List<ItemStack> deckSockets = new ArrayList<>();
-
-        ModConfigs.DECK_MODIFIERS.getValues().forEach((s, deckModifier) -> {
-
-            ItemStack deckSocket = new ItemStack(ModItems.DECK_SOCKET);
-
-            DeckSocketItem.setDeckModifier(deckSocket, deckModifier);
-
-            if(deckSocket.getItem() instanceof DeckSocketItem deckSocketItem) {
-                deckSocketItem.initialize(deckSocket, ChunkRandom.any());
-            }
-
-            deckSockets.add(deckSocket);
-        });
-
-        lootInfo.add(LabeledLootInfo.of(deckSockets, new TextComponent("All Deck Cores"), null));
+        // TODO: new sockets without modifiers?
+//        ((DeckModifiersConfigAccessor)ModConfigs.DECK_MODIFIERS).getPools().forEach(((s, entries) -> {
+//            List<ItemStack> deckSockets = new ArrayList<>();
+//
+//            int totalWeight = (int) entries.getTotalWeight();
+//            entries.forEach((string, weight) -> {
+//                ItemStack deckSocket = new ItemStack(ModItems.DECK_SOCKET);
+//
+//                DeckModifier<?> mod = ModConfigs.DECK_MODIFIERS.getById(string).orElse(null);
+//                if(mod == null) {
+//                    deckSockets.add(formatItemStack(new ItemStack(Blocks.BARRIER), 1, 1, weight, totalWeight, 1));
+//                    return;
+//                }
+//
+//                DeckSocketItem.setDeckModifier(deckSocket, mod);
+//
+//                if(deckSocket.getItem() instanceof DeckSocketItem deckSocketItem) {
+//                    deckSocketItem.initialize(deckSocket, ChunkRandom.any());
+//                }
+//
+//
+//                deckSockets.add(formatDeckCore(deckSocket, 1, 1, weight, totalWeight, 1, mod.getId()));
+//
+//            });
+//
+//
+//            lootInfo.add(LabeledLootInfo.of(deckSockets, new TextComponent(StringUtils.convertToTitleCase(s) + " Pool"), null));
+//        }));
+//
+//        List<ItemStack> deckSockets = new ArrayList<>();
+//
+//        ModConfigs.DECK_MODIFIERS.getValues().forEach((s, deckModifier) -> {
+//
+//            ItemStack deckSocket = new ItemStack(ModItems.DECK_SOCKET);
+//
+//            DeckSocketItem.setDeckModifier(deckSocket, deckModifier);
+//
+//            if(deckSocket.getItem() instanceof DeckSocketItem deckSocketItem) {
+//                deckSocketItem.initialize(deckSocket, ChunkRandom.any());
+//            }
+//
+//            deckSockets.add(deckSocket);
+//        });
+//
+//        lootInfo.add(LabeledLootInfo.of(deckSockets, new TextComponent("All Deck Cores"), null));
 
 
         return lootInfo;

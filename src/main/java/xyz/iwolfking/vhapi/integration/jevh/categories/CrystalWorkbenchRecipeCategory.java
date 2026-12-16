@@ -10,6 +10,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -19,6 +20,10 @@ import xyz.iwolfking.vhapi.VHAPI;
 import xyz.iwolfking.vhapi.integration.jevh.lib.CrystalWorkbenchRecipe;
 import xyz.iwolfking.vhapi.integration.jevh.lib.VaultAltarRecipe;
 
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
 public class CrystalWorkbenchRecipeCategory implements IRecipeCategory<CrystalWorkbenchRecipe> {
     public static final ResourceLocation UID = VHAPI.of("crystal_workbench");
     private final IDrawable background;
@@ -31,10 +36,10 @@ public class CrystalWorkbenchRecipeCategory implements IRecipeCategory<CrystalWo
         this.altarIcon = helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ModBlocks.CRYSTAL_WORKBENCH));
     }
 
-    @Override
+    @Override @SuppressWarnings("removal")
     public ResourceLocation getUid() { return UID; }
 
-    @Override
+    @Override @SuppressWarnings("removal")
     public Class<? extends CrystalWorkbenchRecipe> getRecipeClass() { return CrystalWorkbenchRecipe.class; }
 
     @Override

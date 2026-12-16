@@ -21,6 +21,7 @@ import java.util.List;
 
 public class CapstoneRecipeRegistry {
 
+    @SuppressWarnings("removal")
     public static void register(IRecipeRegistration registry, Item capstoneItem, ResourceLocation modifierId) {
         ItemStack inputCrystal = new ItemStack(ModItems.VAULT_CRYSTAL);
         ItemStack capstoneStack = new ItemStack(capstoneItem);

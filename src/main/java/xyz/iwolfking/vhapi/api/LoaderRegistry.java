@@ -85,7 +85,6 @@ public class LoaderRegistry {
         addConfigProcessor(Processors.RecipesConfigProcessors.TOOL_RECIPES_LOADER);
         addConfigProcessor(Processors.RecipesConfigProcessors.GEAR_RECIPES_LOADER);
         addConfigProcessor(Processors.RecipesConfigProcessors.JEWEL_CRAFTING_RECIPES_LOADER);
-        addConfigProcessor(Processors.RecipesConfigProcessors.DECK_RECIPES_LOADER);
         addConfigProcessor(Processors.RecipesConfigProcessors.OVERWORLD_INSCRIPTION_RECIPES_LOADER);
 
         addConfigProcessor(Processors.BuiltInLootBoxConfigProcessors.MOD_BOX_CONFIG_LOADER);
@@ -181,9 +180,7 @@ public class LoaderRegistry {
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.CUSTOM_ENTITY_SPAWNERS_LOADER);
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.RAID_ACTIONS_CONFIG_LOADER);
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.TRANSLATIONS_CONFIG_LOADER);
-        addConfigProcessor(Processors.GeneralVaultConfigProcessors.VOID_CRUCIBLE_CONFIG_LOADER);
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.THEME_AUGMENT_LORE_CONFIG);
-        addConfigProcessor(Processors.GeneralVaultConfigProcessors.BESTIARY_CONFIG_LOADER);
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.ANTIQUES_CONFIG_LOADER);
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.VAULT_ROOM_MAPS_ICON_CONFIG_LOADER);
         addConfigProcessor(Processors.GeneralVaultConfigProcessors.VAULT_ITEMS_CONFIG_LOADER);
