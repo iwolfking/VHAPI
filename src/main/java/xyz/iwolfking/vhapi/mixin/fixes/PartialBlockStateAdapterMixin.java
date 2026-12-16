@@ -3,16 +3,14 @@ package xyz.iwolfking.vhapi.mixin.fixes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import iskallia.vault.core.data.adapter.ISimpleAdapter;
-import iskallia.vault.core.world.data.entity.PartialCompoundNbt;
 import iskallia.vault.core.world.data.tile.PartialBlockState;
 import net.minecraft.nbt.Tag;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
 
-@Mixin(targets = "iskallia.vault.core.world.data.tile.PartialBlockState$Adapter")
+@Mixin(value = PartialBlockState.Adapter.class)
 public abstract class PartialBlockStateAdapterMixin implements ISimpleAdapter<PartialBlockState, Tag, JsonElement> {
 
     @Override

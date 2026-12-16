@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import javax.annotation.Nullable;
 import java.util.Optional;
 
-@Mixin(targets = "iskallia.vault.core.world.data.entity.PartialCompoundNbt$Adapter")
+@Mixin(PartialCompoundNbt.Adapter.class)
 public abstract class PartialCompoundNbtAdapterMixin  implements ISimpleAdapter<PartialCompoundNbt, Tag, JsonElement> {
 
     @Override
