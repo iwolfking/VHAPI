@@ -26,7 +26,7 @@ public class CustomVaultGearLoader extends VaultConfigProcessor<VaultGearTierCon
 
     @Override
     public void afterConfigsLoad(VaultConfigEvent.End event) {
-        VaultGearTierConfig.registerConfigs();
+        VaultGearTierConfig.registerConfigs(ModConfigs.GEAR_CATALOGUE, ModConfigs.GEAR_SLOT_TABLE);
         for (ResourceLocation configKey : this.CUSTOM_CONFIGS.keySet()) {
             String strippedPath = ResourceLocUtils.getStrippedPath(configKey);
             VaultGearTierConfig tierConfig = this.CUSTOM_CONFIGS.get(configKey);

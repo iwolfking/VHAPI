@@ -123,7 +123,7 @@ public class VHAPIJEIPlugin implements IModPlugin {
     public static final RecipeType<LabeledLootInfo> FACETED_FOCUS = RecipeType.create(VHAPI.MODID, "faceted_focus", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> BOOSTER_PACKS = RecipeType.create(VHAPI.MODID, "booster_packs", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> CARD_DECKS = RecipeType.create(VHAPI.MODID, "card_decks", LabeledLootInfo.class);
-    public static final RecipeType<LabeledLootInfo> DECK_SOCKETS = RecipeType.create(VHAPI.MODID, "deck_sockets", LabeledLootInfo.class);
+//    public static final RecipeType<LabeledLootInfo> DECK_SOCKETS = RecipeType.create(VHAPI.MODID, "deck_sockets", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> UNIQUE_GEAR = RecipeType.create(VHAPI.MODID, "unique_gear", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> GREED_CAULDRON = RecipeType.create(VHAPI.MODID, "greed_cauldron", LabeledLootInfo.class);
     public static final RecipeType<LabeledLootInfo> CHALLENGE_CRYSTALS = RecipeType.create("vhapi", "challenge_crystals", LabeledLootInfo.class);
@@ -159,7 +159,6 @@ public class VHAPIJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(ModItems.FACETED_FOCUS), FACETED_FOCUS);
         registration.addRecipeCatalyst(new ItemStack(ModItems.BOOSTER_PACK), BOOSTER_PACKS);
         registration.addRecipeCatalyst(new ItemStack(ModItems.CARD_DECK), CARD_DECKS);
-        registration.addRecipeCatalyst(new ItemStack(ModItems.DECK_SOCKET), DECK_SOCKETS);
         registration.addRecipeCatalyst(new ItemStack(ModItems.UNIQUE_SHARD), UNIQUE_GEAR);
         registration.addRecipeCatalyst(new ItemStack(ModItems.UNIQUE_CODEX), UNIQUE_GEAR);
         registration.addRecipeCatalyst(new ItemStack(ModBlocks.GREEDY_ANCHOR), CHALLENGE_CRYSTALS);
@@ -203,7 +202,6 @@ public class VHAPIJEIPlugin implements IModPlugin {
         registration.addRecipes(FACETED_FOCUS, getFacetedFoci());
         registration.addRecipes(BOOSTER_PACKS, getBoosterPacks());
         registration.addRecipes(CARD_DECKS, getCardDecks());
-        registration.addRecipes(DECK_SOCKETS, getDeckSockets());
         registration.addRecipes(UNIQUE_GEAR, getUniqueGear());
         registration.addRecipes(CHALLENGE_CRYSTALS, getChallengeCrystals());
         registration.addRecipes(COMPANION_RELIC_CHANCES, getCompanionRelicMetaValues());
@@ -330,7 +328,6 @@ public class VHAPIJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, FACETED_FOCUS, ModItems.FACETED_FOCUS, new TextComponent("Faceted Focus")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, BOOSTER_PACKS, ModItems.BOOSTER_PACK, new TextComponent("Booster Packs")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CARD_DECKS, ModItems.CARD_DECK, new TextComponent("Card Decks")));
-        registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, DECK_SOCKETS, ModItems.DECK_SOCKET, new TextComponent("Deck Cores")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, UNIQUE_GEAR, ModItems.UNIQUE_CODEX, new TextComponent("Unique Gear")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, CHALLENGE_CRYSTALS, ModItems.VAULT_CRYSTAL, new TextComponent("Challenge Crystals")));
         registration.addRecipeCategories(makeLabeledLootInfoCategory(guiHelper, COMPANION_RELIC_CHANCES, ModItems.COMPANION_RELIC_FRAGMENT, new TextComponent("Companion Relic Fragment Chances")));
@@ -549,59 +546,6 @@ public class VHAPIJEIPlugin implements IModPlugin {
         lootInfo.addAll(LabeledLootInfo.pages(uniqueGearPieces, new TextComponent("Unique Gear"), null));
         return lootInfo;
     }
-
-    public static List<LabeledLootInfo> getDeckSockets() {
-        List<LabeledLootInfo> lootInfo = new ArrayList<>();
-        ((DeckModifiersConfigAccessor)ModConfigs.DECK_MODIFIERS).getPools().forEach(((s, entries) -> {
-            List<ItemStack> deckSockets = new ArrayList<>();
-
-            int totalWeight = (int) entries.getTotalWeight();
-            entries.forEach((string, weight) -> {
-                ItemStack deckSocket = new ItemStack(ModItems.DECK_SOCKET);
-
-                DeckModifier<?> mod = ModConfigs.DECK_MODIFIERS.getById(string).orElse(null);
-                if(mod == null) {
-                    deckSockets.add(formatItemStack(new ItemStack(Blocks.BARRIER), 1, 1, weight, totalWeight, 1));
-                    return;
-                }
-
-                DeckSocketItem.setDeckModifier(deckSocket, mod);
-
-                if(deckSocket.getItem() instanceof DeckSocketItem deckSocketItem) {
-                    deckSocketItem.initialize(deckSocket, ChunkRandom.any());
-                }
-
-
-                deckSockets.add(formatDeckCore(deckSocket, 1, 1, weight, totalWeight, 1, mod.getId()));
-
-            });
-
-
-            lootInfo.add(LabeledLootInfo.of(deckSockets, new TextComponent(StringUtils.convertToTitleCase(s) + " Pool"), null));
-        }));
-
-        List<ItemStack> deckSockets = new ArrayList<>();
-
-        ModConfigs.DECK_MODIFIERS.getValues().forEach((s, deckModifier) -> {
-
-            ItemStack deckSocket = new ItemStack(ModItems.DECK_SOCKET);
-
-            DeckSocketItem.setDeckModifier(deckSocket, deckModifier);
-
-            if(deckSocket.getItem() instanceof DeckSocketItem deckSocketItem) {
-                deckSocketItem.initialize(deckSocket, ChunkRandom.any());
-            }
-
-            deckSockets.add(deckSocket);
-        });
-
-        lootInfo.add(LabeledLootInfo.of(deckSockets, new TextComponent("All Deck Cores"), null));
-
-
-        return lootInfo;
-    }
-
-
 
     public static List<LabeledLootInfo> getTemporalRelics() {
         List<LabeledLootInfo> lootInfo = new ArrayList<>();

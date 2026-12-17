@@ -1,7 +1,9 @@
 package xyz.iwolfking.vhapi.mixin.custom;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import iskallia.vault.altar.AltarInfusionRecipe;
 import iskallia.vault.altar.RequiredItems;
-import iskallia.vault.config.Config;
 import iskallia.vault.config.altar.VaultAltarIngredientsConfig;
 import iskallia.vault.config.altar.entry.AltarIngredientEntry;
 import iskallia.vault.config.entry.LevelEntryMap;
@@ -16,7 +18,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import xyz.iwolfking.vhapi.api.util.ConditionalModUtils;
 import xyz.iwolfking.vhapi.init.ModConfigs;
@@ -26,64 +27,57 @@ import java.util.*;
 @Mixin(value = VaultAltarIngredientsConfig.class, remap = false)
 public class MixinVaultAltarIngredientsConfig {
 
-    @Shadow private LevelEntryMap<Map<String, WeightedList<AltarIngredientEntry>>> LEVELS;
-
-
-    /**
-     * @author iwolfking
-     * @reason Add modded items into pool for the player
-     */
-
     @Unique
     private ServerPlayer vhapi$capturedPlayer;
 
+    @WrapOperation(method = "rollEntry", at = @At(value = "INVOKE", target = "Ljava/util/Map;get(Ljava/lang/Object;)Ljava/lang/Object;"))
+    private <V> V removeModded(Map<String, WeightedList<AltarIngredientEntry>> instance, Object o, Operation<WeightedList<AltarIngredientEntry>> original){
+        WeightedList<AltarIngredientEntry> rv = original.call(instance,  o);
+
+        var ingredientListCopy = new WeightedList<AltarIngredientEntry>();
+        PlayerResearchesData researchData = PlayerResearchesData.get(vhapi$capturedPlayer.getLevel());
+        ResearchTree playerResearchTree = researchData.getResearches(vhapi$capturedPlayer);
+        for (var entry : rv) {
+            if (entry.value != null) {
+                List<ItemStack> itemsCopy = null;
+                if (entry.value.items != null) {
+                    itemsCopy = new ArrayList<>(entry.value.items);
+                    itemsCopy.removeIf(is -> vhapi$shouldRemove(is, playerResearchTree));
+                }
+                var altarEntryCopy = new AltarIngredientEntry(itemsCopy, entry.value.amount.getMin(), entry.value.amount.getMax(), entry.value.scale);
+                altarEntryCopy.tags = entry.value.tags;
+                altarEntryCopy.exclude = entry.value.exclude;
+                altarEntryCopy.amount = entry.value.amount;
+                ingredientListCopy.add(altarEntryCopy, entry.weight);
+            }
+        }
+        // TODO: filter tags?
+        return (V) ingredientListCopy;
+    }
+
+
+    @Inject(method = "getIngredients(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Liskallia/vault/altar/AltarInfusionRecipe;)Ljava/util/List;", at = @At("HEAD"))
+    private void capturePlayer(ServerPlayer player, BlockPos pos, AltarInfusionRecipe previous, CallbackInfoReturnable<List<RequiredItems>> cir){
+        vhapi$capturedPlayer = player;
+    }
+
+    @Inject(method = "rerollLine", at = @At("HEAD"))
+    private void capturePlayer(ServerPlayer player, RequiredItems line, AltarInfusionRecipe previous, CallbackInfoReturnable<Optional<RequiredItems>> cir){
+        vhapi$capturedPlayer = player;
+    }
 
     @Unique
-    private Map<String, AltarIngredientEntry> vhapi$getEntriesWithModFilter(int vaultLevel, ServerPlayer player) {
-        Optional<Map<String, WeightedList<AltarIngredientEntry>>> pool = this.LEVELS.getForLevel(vaultLevel);
-        if (pool.isEmpty()) {
-            throw new IllegalArgumentException("No entry found for the given level: " + vaultLevel);
-        } else {
-            Map<String, WeightedList<AltarIngredientEntry>> map = pool.get();
-            Map<String, AltarIngredientEntry> recipe = new HashMap<>();
-            PlayerResearchesData researchData = PlayerResearchesData.get(player.getLevel());
-            ResearchTree playerResearchTree = researchData.getResearches(player);
-            map.forEach((k, v) -> {
-                List<AltarIngredientEntry> entriesToRemove = new ArrayList<>();
-                v.forEach((altarIngredientEntry, number) -> {
-                    List<ItemStack> itemsToRemove = new ArrayList<>();
-                    for(ItemStack itemStack : altarIngredientEntry.getItems()) {
-                        if(itemStack.getItem().getRegistryName() == null || !ConditionalModUtils.isModPresent(itemStack.getItem().getRegistryName().getNamespace())) {
-                            itemsToRemove.add(itemStack);
-                        }
-                        else if (ModConfigs.VAULTAR_RESEARCH_GATES.entries.containsKey(Objects.requireNonNull(itemStack.getItem().getRegistryName()).getNamespace())) {
-                            if (!playerResearchTree.isResearched(ModConfigs.VAULTAR_RESEARCH_GATES.entries.get(itemStack.getItem().getRegistryName().getNamespace()))) {
-                                itemsToRemove.add(itemStack);
-                            }
-                            else {
-                                continue;
-                            }
-                        }
-                    }
-                    altarIngredientEntry.getItems().removeAll(itemsToRemove);
-                    if(altarIngredientEntry.getItems().isEmpty()) {
-                        entriesToRemove.add(altarIngredientEntry);
-                    }
-                } );
-                entriesToRemove.forEach(v::removeEntry);
-                recipe.put(k, v.getRandom(Config.rand));
-            });
-            return recipe;
+    private static boolean vhapi$shouldRemove(ItemStack is, ResearchTree playerResearchTree) {
+        return is == null || is.getItem().getRegistryName() == null || vhapi$isFromNonResearched(is.getItem().getRegistryName().getNamespace(), playerResearchTree);
+    }
+    @Unique
+    private static boolean vhapi$isFromNonResearched(String itemNamespace, ResearchTree playerResearchTree) {
+        if(!ConditionalModUtils.isModPresent(itemNamespace)) {
+            return true;
         }
-    }
-
-    @Redirect(method = "getIngredients", at = @At(value = "INVOKE", target = "Liskallia/vault/config/altar/VaultAltarIngredientsConfig;getEntries(I)Ljava/util/Map;"))
-    private Map<String, AltarIngredientEntry> modifyGetEntries(VaultAltarIngredientsConfig instance, int vaultLevel) {
-        return vhapi$getEntriesWithModFilter(vaultLevel, vhapi$capturedPlayer);
-    }
-
-    @Inject(method = "getIngredients", at = @At("HEAD"))
-    private void getPlayerFromGetIngredients(ServerPlayer player, BlockPos pos, CallbackInfoReturnable<List<RequiredItems>> cir) {
-        vhapi$capturedPlayer = player;
+        if (ModConfigs.VAULTAR_RESEARCH_GATES.entries.containsKey(Objects.requireNonNull(itemNamespace))) {
+            return !playerResearchTree.isResearched(ModConfigs.VAULTAR_RESEARCH_GATES.entries.get(itemNamespace));
+        }
+        return false;
     }
 }

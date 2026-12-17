@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ChampionsConfig.class)
+@Mixin(value = ChampionsConfig.class, remap = false)
 public interface ChampionsConfigAccessor {
 
     @Accessor("minimumVaultLevel")

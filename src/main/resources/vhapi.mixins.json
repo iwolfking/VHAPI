@@ -34,7 +34,6 @@
     "accessors.BountyBoardTasksEntryAccessor",
     "accessors.CardConfigAccessor",
     "accessors.CardDeckConfigAccessor",
-    "accessors.CardDeckConfigEntryAccessor",
     "accessors.CardEssenceExtractorConfigAccessor",
     "accessors.CardModifiersConfigAccessor",
     "accessors.CardTasksConfigAccessor",
@@ -189,7 +188,6 @@
     "models.MixinInscriptionItem",
     "patches.MixinConfigPatches",
     "patches.MixinLootTablePatches",
-    "patches.MixinVoidCrucibleCustomItemConfigPatches",
     "recipes.MixinSealAnvilRecipe",
     "registry.forge_tab.MixinForgeStock",
     "registry.forge_tab.MixinVaultForgeTileEntity",
@@ -200,8 +198,7 @@
     "registry.gear.MixinVaultGearWorkbenchConfig",
     "registry.modifiers.MixinVaultModifiersConfig",
     "registry.objective.MixinClassicListenersLogic",
-    "registry.objective.MixinVaultRegistry",
-    "tags.MixinTagLoader"
+    "registry.objective.MixinVaultRegistry"
   ],
   "client": [
     "accessors.ModKeybindsAccessor",

@@ -1,30 +1,19 @@
 
 package xyz.iwolfking.vhapi.api.datagen.card;
 
-import iskallia.vault.config.card.CardDeckConfig;
 import iskallia.vault.config.card.DeckModifiersConfig;
-import iskallia.vault.config.entry.IntRangeEntry;
 import iskallia.vault.core.card.modifier.deck.DeckModifier;
-import iskallia.vault.core.card.modifier.deck.DummyDeckModifier;
-import iskallia.vault.core.card.modifier.deck.StatEfficiencyDeckModifier;
 import iskallia.vault.core.util.WeightedList;
-import iskallia.vault.core.world.roll.FloatRoll;
-import iskallia.vault.dynamodel.model.item.HandHeldModel;
-import iskallia.vault.dynamodel.model.item.PlainItemModel;
-import iskallia.vault.init.ModConfigs;
 import net.minecraft.data.DataGenerator;
 import xyz.iwolfking.vhapi.api.datagen.AbstractVaultConfigDataProvider;
 import xyz.iwolfking.vhapi.api.datagen.lib.VaultConfigBuilder;
 import xyz.iwolfking.vhapi.api.datagen.lib.WeightedListBuilder;
-import xyz.iwolfking.vhapi.mixin.accessors.CardDeckConfigAccessor;
-import xyz.iwolfking.vhapi.mixin.accessors.CardDeckConfigEntryAccessor;
 import xyz.iwolfking.vhapi.mixin.accessors.DeckModifiersConfigAccessor;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public abstract class AbstractDeckCoreProvider extends AbstractVaultConfigDataProvider<AbstractDeckCoreProvider.Builder> {
     protected AbstractDeckCoreProvider(DataGenerator generator, String modid) {

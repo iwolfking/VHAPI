@@ -49,7 +49,7 @@ public abstract class MixinVaultRecyclerTileEntity {
         if(CustomRecyclerOutputs.CUSTOM_OUTPUTS.containsKey(input.getItem().getRegistryName())) {
             UUID itemId = UUID.randomUUID();
             if ((this.gearIdProcessing == null || !this.gearIdProcessing.equals(itemId)) && this.canCraft()) {
-                this.startProcess((Level)null, itemId);
+                this.startProcess(itemId);
                 ci.cancel();
             }
         }
@@ -57,5 +57,5 @@ public abstract class MixinVaultRecyclerTileEntity {
 
     @Shadow protected abstract boolean canCraft();
 
-    @Shadow protected abstract void startProcess(@Nullable Level world, UUID id);
+    @Shadow protected abstract void startProcess(UUID id);
 }

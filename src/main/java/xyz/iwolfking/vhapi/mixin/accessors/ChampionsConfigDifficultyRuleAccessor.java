@@ -4,7 +4,7 @@ import iskallia.vault.config.ChampionsConfig;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ChampionsConfig.DifficultyRule.class)
+@Mixin(value = ChampionsConfig.DifficultyRule.class, remap = false)
 public interface ChampionsConfigDifficultyRuleAccessor {
 
     @Accessor("aura")

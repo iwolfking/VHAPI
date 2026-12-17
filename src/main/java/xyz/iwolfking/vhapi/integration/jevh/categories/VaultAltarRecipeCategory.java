@@ -3,6 +3,7 @@ package xyz.iwolfking.vhapi.integration.jevh.categories;
 import com.mojang.blaze3d.vertex.PoseStack;
 import iskallia.vault.VaultMod;
 import iskallia.vault.init.ModBlocks;
+import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextComponent;
@@ -19,6 +20,10 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import xyz.iwolfking.vhapi.VHAPI;
 import xyz.iwolfking.vhapi.integration.jevh.lib.VaultAltarRecipe;
 
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
 public class VaultAltarRecipeCategory implements IRecipeCategory<VaultAltarRecipe> {
     public static final ResourceLocation UID = VHAPI.of("vault_altar");
     private final IDrawable background;
@@ -31,10 +36,10 @@ public class VaultAltarRecipeCategory implements IRecipeCategory<VaultAltarRecip
         this.altarIcon = helper.createDrawableIngredient(VanillaTypes.ITEM_STACK, new ItemStack(ModBlocks.VAULT_ALTAR));
     }
 
-    @Override
+    @Override @SuppressWarnings("removal")
     public ResourceLocation getUid() { return UID; }
 
-    @Override
+    @Override @SuppressWarnings("removal")
     public Class<? extends VaultAltarRecipe> getRecipeClass() { return VaultAltarRecipe.class; }
 
     @Override
