@@ -29,13 +29,13 @@ public record LabeledLootInfo(List<List<ItemStack>> itemStackList, Component lab
         int i = 0;
         for(ItemStack stack : itemStackList) {
             toUse.add(List.of(stack));
+            i++;
             if (i == 54) {
                 infos.add(new LabeledLootInfo(toUse, label, label2));
                 toUse = new ArrayList<>();
                 i = 0;
                 continue;
             }
-            i++;
         }
 
         if (!toUse.isEmpty()) {
