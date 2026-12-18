@@ -431,7 +431,7 @@ public class VHAPIJEIPlugin implements IModPlugin {
             items.add(focus);
         }
 
-        lootInfo.add(LabeledLootInfo.of(items, new TextComponent("Faceted Foci"), null));
+        lootInfo.addAll(LabeledLootInfo.pages(items, new TextComponent("Faceted Foci"), null));
 
         return lootInfo;
     }
