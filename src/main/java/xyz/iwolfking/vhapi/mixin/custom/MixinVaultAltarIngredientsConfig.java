@@ -6,7 +6,6 @@ import iskallia.vault.altar.AltarInfusionRecipe;
 import iskallia.vault.altar.RequiredItems;
 import iskallia.vault.config.altar.VaultAltarIngredientsConfig;
 import iskallia.vault.config.altar.entry.AltarIngredientEntry;
-import iskallia.vault.config.entry.LevelEntryMap;
 import iskallia.vault.research.ResearchTree;
 import iskallia.vault.util.data.WeightedList;
 import iskallia.vault.world.data.PlayerResearchesData;
@@ -14,7 +13,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -58,6 +56,11 @@ public class MixinVaultAltarIngredientsConfig {
 
     @Inject(method = "getIngredients(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;Liskallia/vault/altar/AltarInfusionRecipe;)Ljava/util/List;", at = @At("HEAD"))
     private void capturePlayer(ServerPlayer player, BlockPos pos, AltarInfusionRecipe previous, CallbackInfoReturnable<List<RequiredItems>> cir){
+        vhapi$capturedPlayer = player;
+    }
+
+    @Inject(method = "getPlainIngredients", at = @At("HEAD"))
+    private void capturePlayer(ServerPlayer player, AltarInfusionRecipe previous, CallbackInfoReturnable<List<RequiredItems>> cir){
         vhapi$capturedPlayer = player;
     }
 

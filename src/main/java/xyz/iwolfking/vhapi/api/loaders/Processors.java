@@ -145,6 +145,7 @@ public class Processors {
         public static final UniqueCodexConfigLoader UNIQUE_CODEX_CONFIG_LOADER = new UniqueCodexConfigLoader();
         public static final UniqueDiscoveryConfigLoader UNIQUE_DISCOVERY_CONFIG_LOADER = new UniqueDiscoveryConfigLoader();
         public static final GearRollTypeConfigLoader GEAR_ROLL_TYPE_CONFIG_LOADER = new GearRollTypeConfigLoader();
+        public static final VaultGearTagLoader VAULT_GEAR_TAG_CONFIG_LOADER = new VaultGearTagLoader();
     }
 
     public static class VaultModifierConfigProcessors {
